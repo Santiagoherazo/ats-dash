@@ -1,0 +1,13 @@
+	name: "Santi Rojo - imagen editable"
+	price: 1
+	unlock: 0
+	icon: "paintjob/academy_truck"
+	base_color: (0.078431, 0.078431, 0.078431)
+	base_color_locked: false
+	mask_r_color: (0.949020, 0.019608, 0.019608)
+	mask_r_locked: false
+	mask_g_color: (1.000000, 0.749020, 0.050980)
+	mask_g_locked: false
+	mask_b_color: (0.019608, 0.200000, 0.949020)
+	mask_b_locked: false
+	part_type: "aftermarket"

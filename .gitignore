@@ -1,6 +1,12 @@
 .vercel
 desktop/node_modules
 desktop/dist
+relay/build
+relay/dist
+relay/plugin
+relay/plugin.zip
+relay/scs-telemetry.dll
+relay/ATS-Dash-Server-Windows.zip
 *.log
 .DS_Store
 __pycache__/

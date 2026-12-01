@@ -1,24 +1,26 @@
 #!/usr/bin/env python3
-"""Relay HTTP para ATS: expone telemetría y botones a la LAN (para el celular).
+"""Relay HTTP para ATS: expone telemetría y botones a la LAN (PC y celular).
 
-El plugin escribe /dev/shm/SCSTelemetry; el teléfono no puede leerlo. Este
-servicio lo convierte en JSON y convierte cada botón en la tecla real que ATS
-tiene configurada en controls_linux.sii (xdotool, con la ventana enfocada).
+El plugin escribe la memoria compartida de ATS (/dev/shm/SCSTelemetry en Linux,
+Local\\SCSTelemetry en Windows); el teléfono no puede leerla. Este servicio la
+convierte en JSON, sirve la app web y convierte cada botón en la tecla real que
+ATS tiene configurada en controls_linux.sii / controls_windows.sii.
 
 Uso:
     python3 telemetry_relay.py --port 8765
     python3 telemetry_relay.py --token MI_CLAVE      # recomendado en WiFi compartido
+    ats-dash-server.exe --open-browser               # Windows empaquetado
 
 Endpoints:
     GET  /api/status     -> estado compacto + estado de cada acción
-    GET  /api/dash       -> estado completo para el tablero web (Vercel)
+    GET  /api/dash       -> estado completo para el tablero web
     GET  /api/telemetry  -> los 3546 campos crudos del struct
     GET  /api/schema     -> nombre/offset/tipo/unidad de cada campo
     GET  /api/actions    -> botones, tecla y campo de estado
     GET  /api/info       -> nombre, puerto y capacidades del relay
-    UDP  :49321          -> descubrimiento automático en la LAN (app Windows)
+    UDP  :49321          -> descubrimiento automático en la LAN
     POST /api/press      {"action":"lblinker"} -> envía la tecla a ATS
-    GET  /               -> panel móvil listo para usar desde el celular
+    GET  /               -> app web (o panel móvil básico si falta)
 
 Pintura (token incluido):
     GET  /api/paint      -> pinturas, colores y modo de cada una
@@ -31,16 +33,21 @@ from __future__ import annotations
 
 import argparse
 import json
+import mimetypes
+import os
 import socket
 import sys
 import threading
 import time
+import webbrowser
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from pathlib import Path
+from urllib.parse import parse_qs, quote, urlparse
 
 import ats_control_center as cc
 import paint_api
+import platform_compat as pc
 import telemetry_export as tx
 
 FIELDS = tx.build_fields()
@@ -53,20 +60,7 @@ def utcnow() -> str:
 
 def full_telemetry() -> dict:
     """Lee los 3546 campos del struct tal cual los expone telemetry_export."""
-    try:
-        import mmap
-        import os
-        fd = os.open(tx.SHM_PATH, os.O_RDONLY)
-        try:
-            with mmap.mmap(fd, tx.SHM_SIZE, access=mmap.ACCESS_READ) as data:
-                return {
-                    name: tx.read_value(data, typ, off)
-                    for name, off, typ, _unit in FIELDS
-                }
-        finally:
-            os.close(fd)
-    except OSError as exc:
-        return {"error": str(exc)}
+    return tx.read_fields(FIELDS)
 
 
 def action_defs() -> list[dict]:
@@ -241,6 +235,59 @@ def dash_status() -> dict:
         for a in tx.ACTIONS
     }
     return state
+
+
+def find_web_dir(explicit: str | None = None) -> Path | None:
+    """Localiza la app web para servirla desde el propio relay."""
+    candidates = []
+    if explicit:
+        candidates.append(Path(explicit))
+    env = os.environ.get("ATS_DASH_WEB")
+    if env:
+        candidates.append(Path(env))
+    here = Path(__file__).resolve().parent
+    candidates.extend([
+        pc.resource_path("web"),
+        here / "web",
+        here.parent / "public",
+    ])
+    for candidate in candidates:
+        try:
+            if (candidate / "index.html").is_file():
+                return candidate.resolve()
+        except OSError:
+            continue
+    return None
+
+
+MIME_EXTRA = {
+    ".webmanifest": "application/manifest+json",
+    ".js": "text/javascript",
+    ".mjs": "text/javascript",
+    ".svg": "image/svg+xml",
+    ".woff2": "font/woff2",
+}
+
+
+def static_response(root: Path, url_path: str) -> tuple[bytes, str] | None:
+    """Devuelve (contenido, content-type) de un archivo de la app web."""
+    rel = "index.html" if url_path in ("", "/", "/index.html") else url_path.lstrip("/")
+    try:
+        target = (root / rel).resolve()
+        if not target.is_relative_to(root) or not target.is_file():
+            return None
+        data = target.read_bytes()
+    except (OSError, ValueError):
+        return None
+    if target.name == "index.html":
+        marker = b"</head>"
+        inject = b"<script>window.ATS_RELAY_ORIGIN=location.origin;</script></head>"
+        if marker in data:
+            data = data.replace(marker, inject, 1)
+    ctype = MIME_EXTRA.get(target.suffix.lower())
+    if ctype is None:
+        ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+    return data, ctype
 
 
 HTML = r"""<!doctype html>
@@ -569,10 +616,11 @@ class Handler(BaseHTTPRequestHandler):
         self._send(204, b"")
 
     def do_GET(self) -> None:
-        if not self._authorized():
+        path = urlparse(self.path).path
+        # La app web es pública; la telemetría y los mandos exigen token.
+        if path.startswith("/api/") and not self._authorized():
             self._send(401, {"error": "token inválido"})
             return
-        path = urlparse(self.path).path
         routes = {
             "/api/status": lambda: compact_status(),
             "/api/dash": lambda: dash_status(),
@@ -581,7 +629,7 @@ class Handler(BaseHTTPRequestHandler):
                 "telemetry": full_telemetry(),
             },
             "/api/schema": lambda: {
-                "source": tx.SHM_PATH,
+                "source": tx.SOURCE,
                 "mmf_name": tx.MMF_NAME,
                 "size_bytes": tx.SHM_SIZE,
                 "endianness": "little",
@@ -595,13 +643,15 @@ class Handler(BaseHTTPRequestHandler):
             "/api/actions": lambda: action_defs(),
             "/api/info": lambda: {
                 "service": "ats-dash-relay",
-                "version": 1,
+                "version": 2,
                 "name": socket.gethostname(),
                 "http_port": self.server.server_address[1],
                 "discovery_port": getattr(self.server, "discovery_port", None),
                 "token_required": bool(self.server.token),
                 "paint": True,
-                "features": ["dash", "paint", "discovery"],
+                "web": bool(getattr(self.server, "web_dir", None)),
+                "platform": "windows" if pc.IS_WINDOWS else "linux",
+                "features": ["dash", "paint", "discovery", "web"],
             },
             "/api/paint": lambda: {
                 "ok": True,
@@ -620,11 +670,25 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(404, {"error": str(exc)})
             return
         if path == "/":
-            self._send(200, HTML, "text/html")
+            served = None
+            root = getattr(self.server, "web_dir", None)
+            if root:
+                served = static_response(root, path)
+            if served:
+                self._send(200, served[0], served[1])
+            else:
+                self._send(200, HTML, "text/html")
         elif path in routes:
             self._send(200, routes[path]())
         else:
-            self._send(404, {"error": "no encontrado"})
+            served = None
+            root = getattr(self.server, "web_dir", None)
+            if root:
+                served = static_response(root, path)
+            if served:
+                self._send(200, served[0], served[1])
+            else:
+                self._send(404, {"error": "no encontrado"})
 
     def _read_json(self):
         try:
@@ -755,7 +819,7 @@ def start_discovery(port: int, http_port: int, token_required: bool):
 
     reply = json.dumps({
         "service": "ats-dash-relay",
-        "version": 1,
+        "version": 2,
         "name": socket.gethostname(),
         "port": http_port,
         "token_required": token_required,
@@ -782,31 +846,97 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8765)
-    ap.add_argument("--token", default="", help="clave opcional para la LAN")
+    ap.add_argument("--token", default=None,
+                    help="clave de la LAN (por defecto se genera y se guarda)")
+    ap.add_argument("--no-token", action="store_true",
+                    help="desactiva la clave (sólo en una red de confianza)")
+    ap.add_argument("--web-dir", help="carpeta de la app web a servir")
     ap.add_argument("--discovery-port", type=int, default=DISCOVERY_PORT,
                     help="puerto UDP para que la app encuentre el relay")
     ap.add_argument("--no-discovery", action="store_true",
                     help="no responder al descubrimiento automático")
+    ap.add_argument("--open-browser", action="store_true", default=None,
+                    help="abrir el panel en el navegador al arrancar")
+    ap.add_argument("--no-browser", action="store_true",
+                    help="no abrir el navegador")
+    ap.add_argument("--install-plugin", action="store_true",
+                    help="copiar scs-telemetry.dll a la carpeta de ATS y salir")
+    ap.add_argument("--ats-dir", help="carpeta de instalación de ATS")
+    ap.add_argument("--check", action="store_true",
+                    help="mostrar el estado y salir sin arrancar el relay")
     args = ap.parse_args()
 
-    server = ThreadingHTTPServer((args.host, args.port), Handler)
+    ats_dir = Path(args.ats_dir) if args.ats_dir else None
+    if args.install_plugin:
+        ok, message = pc.install_plugin(ats_dir)
+        print(("OK: " if ok else "ERROR: ") + message, flush=True)
+        return 0 if ok else 1
+
+    web_dir = find_web_dir(args.web_dir)
+    plugin = pc.plugin_path(ats_dir)
+    if args.check:
+        print(f"Plataforma: {'Windows' if pc.IS_WINDOWS else 'Linux'}", flush=True)
+        print(f"Telemetría: {tx.SOURCE}", flush=True)
+        print(f"Plugin: {plugin if plugin else 'no encontrado'}", flush=True)
+        print(f"Plugin instalado: {'sí' if pc.plugin_installed(ats_dir) else 'no'}",
+              flush=True)
+        print(f"App web: {web_dir if web_dir else 'no encontrada'}", flush=True)
+        print(f"Token: {pc.token_file()}", flush=True)
+        print(f"ATS en ejecución: {'sí' if pc.ats_running() else 'no'}", flush=True)
+        return 0
+
+    if args.no_token:
+        token = ""
+    elif args.token:
+        token = args.token
+    else:
+        token = pc.load_or_create_token()
+
+    try:
+        server = ThreadingHTTPServer((args.host, args.port), Handler)
+    except OSError as exc:
+        print(f"ERROR: no se pudo abrir el puerto {args.port}: {exc}",
+              file=sys.stderr, flush=True)
+        print("Cierra el otro ATS Dash o arranca con --port 8766.",
+              file=sys.stderr, flush=True)
+        return 1
     server.daemon_threads = True
-    server.token = args.token
+    server.token = token
+    server.web_dir = web_dir
+    port = server.server_address[1]
     server.discovery_port = None if args.no_discovery else args.discovery_port
-    suffix = "?token=" + args.token if args.token else ""
+    suffix = "?token=" + quote(token, safe="") if token else ""
     discovery = None
     if not args.no_discovery:
         try:
-            discovery = start_discovery(args.discovery_port, args.port,
-                                        bool(args.token))
+            discovery = start_discovery(args.discovery_port, port, bool(token))
         except OSError as exc:
             print(f"Aviso: descubrimiento UDP no disponible en "
                   f"{args.discovery_port}: {exc}", flush=True)
-    print(f"Relay ATS en http://{lan_ip()}:{args.port}/ {suffix}", flush=True)
+    local_url = f"http://127.0.0.1:{port}/{suffix}"
+    lan_url = f"http://{lan_ip()}:{port}/{suffix}"
+    print(f"Relay ATS en {lan_url}", flush=True)
+    print(f"Panel local: {local_url}", flush=True)
     if discovery is not None:
         print(f"Descubrimiento LAN: UDP {args.discovery_port}", flush=True)
-    print(f"Telemetría: {tx.SHM_PATH} · {len(FIELDS)} campos · "
+    print(f"Telemetría: {tx.SOURCE} · {len(FIELDS)} campos · "
           f"{len(tx.ACTIONS)} botones", flush=True)
+    if web_dir:
+        print(f"App web: {web_dir}", flush=True)
+    else:
+        print("App web: no encontrada; se usará el panel básico", flush=True)
+    if pc.IS_WINDOWS:
+        if pc.plugin_installed(ats_dir):
+            print(f"Plugin ATS: instalado ({plugin})", flush=True)
+        else:
+            print("Plugin ATS: NO instalado. Ejecuta este programa con "
+                  "--install-plugin (o el acceso «Instalar plugin ATS»).",
+                  flush=True)
+    if not args.no_browser and (args.open_browser or getattr(sys, "frozen", False)):
+        try:
+            webbrowser.open(local_url)
+        except OSError:
+            pass
     try:
         server.serve_forever()
     except KeyboardInterrupt:

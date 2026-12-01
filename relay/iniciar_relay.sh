@@ -19,7 +19,13 @@ if [[ -z "$TOKEN" ]]; then
   [[ "$ok" == "s" || "$ok" == "S" ]] || exit 1
 fi
 
-python3 telemetry_relay.py --port "$PORT" ${TOKEN:+--token "$TOKEN"} &
+ARGS=(--port "$PORT")
+if [[ -n "$TOKEN" ]]; then
+  ARGS+=(--token "$TOKEN")
+else
+  ARGS+=(--no-token)
+fi
+python3 telemetry_relay.py "${ARGS[@]}" &
 RELAY_PID=$!
 trap 'kill $RELAY_PID 2>/dev/null || true' EXIT
 sleep 1

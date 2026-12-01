@@ -1,0 +1,8 @@
+Añade dos pinturas con imagen al Kenworth W900:
+
+- Santi Rojo - imagen editable
+- Santi Azul - imagen editable
+
+Usan una máscara de color propia (franjas diagonales + letras "SANTI"): rojo, verde y azul son canales independientes y sus colores se pueden cambiar en el editor del concesionario. Se compran en la tienda de pintura del concesionario de camiones.
+
+Para regenerar la máscara: python3 tools/make_mask.py (requiere Pillow y numpy).

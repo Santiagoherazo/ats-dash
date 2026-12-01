@@ -12,7 +12,7 @@ const store = {
   del(k) { try { localStorage.removeItem('atsdash.' + k); } catch { /* */ } },
 };
 const cfg = {
-  url: store.get('url', ''), token: store.get('token', ''),
+  url: store.get('url', window.ATS_RELAY_ORIGIN || ''), token: store.get('token', ''),
   units: store.get('units', 'mph'), rate: store.get('rate', 400),
   sound: store.get('sound', true), wake: store.get('wake', true), vib: store.get('vib', true),
   view: store.get('view', 'front'),

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Exporta TODO el mapa de telemetría de ATS a JSON.
 
-Fuente: /dev/shm/SCSTelemetry (plugin libscs-telemetry.so).
-El archivo es un struct C de 32768 bytes, little-endian, sin empaquetado
-especial. Los offsets son los documentados en scs-telemetry-common.hpp y
-verificados contra ats_control_center.py.
+Fuente: /dev/shm/SCSTelemetry en Linux y Local\\SCSTelemetry en Windows
+(plugin scs-telemetry). El struct es de 32768 bytes, little-endian, sin
+empaquetado especial. Los offsets son los documentados en
+scs-telemetry-common.hpp y verificados contra ats_control_center.py.
 
 Uso:
     python3 telemetry_export.py > telemetry.json
@@ -14,14 +14,15 @@ from __future__ import annotations
 
 import argparse
 import json
-import mmap
-import os
 import struct
 from datetime import datetime, timezone
 
-SHM_PATH = "/dev/shm/SCSTelemetry"
-SHM_SIZE = 32768
-MMF_NAME = "/SCSTelemetry"
+import platform_compat as pc
+
+SHM_PATH = pc.SHM_PATH
+SHM_SIZE = pc.SHM_SIZE
+MMF_NAME = pc.MMF_NAME
+SOURCE = pc.memory_source()
 
 SIZES = {
     "bool": 1, "char": 1, "i32": 4, "u32": 4, "i64": 8, "u64": 8,
@@ -289,6 +290,13 @@ def read_value(data, typ, off):
     raise ValueError(typ)
 
 
+def read_fields(fields):
+    """Lee todos los campos del struct. Devuelve {"error": ...} si no hay plugin."""
+    def reader(data):
+        return {name: read_value(data, typ, off) for name, off, typ, _unit in fields}
+    return pc.READER.read(reader)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--schema", action="store_true", help="solo el esquema de campos")
@@ -297,7 +305,7 @@ def main():
 
     fields = build_fields()
     schema = {
-        "source": SHM_PATH,
+        "source": SOURCE,
         "mmf_name": MMF_NAME,
         "size_bytes": SHM_SIZE,
         "endianness": "little",
@@ -310,14 +318,7 @@ def main():
     if args.schema:
         payload = schema
     else:
-        try:
-            fd = os.open(SHM_PATH, os.O_RDONLY)
-            with mmap.mmap(fd, SHM_SIZE, access=mmap.ACCESS_READ) as data:
-                values = {}
-                for name, off, typ, unit in fields:
-                    values[name] = read_value(data, typ, off)
-        except OSError as exc:
-            values = {"error": str(exc)}
+        values = read_fields(fields)
         payload = {
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "meta": {k: schema[k] for k in ("source", "mmf_name", "size_bytes",

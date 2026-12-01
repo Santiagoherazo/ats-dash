@@ -1,0 +1,61 @@
+name: Windows server
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "server-v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: relay
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: relay/requirements-server.txt
+
+      - name: Dependencias
+        run: python -m pip install --upgrade pip -r requirements-server.txt
+
+      - name: Plugin de telemetría
+        shell: pwsh
+        run: |
+          $url = "https://github.com/RenCloud/scs-sdk-plugin/releases/download/V.1.12.1/release_v_1_12_1.zip"
+          Invoke-WebRequest -Uri $url -OutFile plugin.zip
+          Expand-Archive plugin.zip -DestinationPath plugin
+          Copy-Item "plugin/release_v_1_12_1/Win64/scs-telemetry.dll" .
+          $hash = (Get-FileHash scs-telemetry.dll -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne "1d03dbc7a975e72203c60a7b9998021ceb8800b836bf28a131279979ad386cd4") {
+            throw "scs-telemetry.dll con hash inesperado: $hash"
+          }
+
+      - name: Compilar servidor
+        run: python -m PyInstaller --noconfirm --clean ats_dash_server.spec
+
+      - name: Preparar paquete
+        shell: pwsh
+        run: |
+          $out = "dist/ATS-Dash-Server"
+          Copy-Item run_server.bat, install_plugin.bat, abrir_firewall.bat, README_WINDOWS.md $out
+          Copy-Item scs-telemetry.dll $out
+          Compress-Archive -Path "$out/*" -DestinationPath "ATS-Dash-Server-Windows.zip" -Force
+          Get-ChildItem $out | Select-Object Name, Length
+
+      - name: Subir paquete
+        uses: actions/upload-artifact@v4
+        with:
+          name: ats-dash-server-windows
+          path: relay/ATS-Dash-Server-Windows.zip
+          if-no-files-found: error

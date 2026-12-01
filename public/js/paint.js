@@ -7,7 +7,7 @@ const read = (k, d) => {
   try { const v = localStorage.getItem('atsdash.' + k); return v === null ? d : JSON.parse(v); }
   catch { return d; }
 };
-function relayBase() { return cleanUrl(read('url', '')); }
+function relayBase() { return cleanUrl(read('url', window.ATS_RELAY_ORIGIN || '')); }
 function relayToken() { return read('token', ''); }
 function relayHeaders() {
   const token = relayToken();
