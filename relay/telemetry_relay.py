@@ -41,6 +41,7 @@ import threading
 import time
 import webbrowser
 from datetime import datetime, timezone
+from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
@@ -258,6 +259,88 @@ def find_web_dir(explicit: str | None = None) -> Path | None:
         except OSError:
             continue
     return None
+
+
+def qr_svg(data: str, size: int = 360) -> str | None:
+    """QR como SVG inline, sin PIL, para mostrarlo grande en el navegador."""
+    try:
+        import qrcode
+    except ImportError:
+        return None
+    try:
+        qr = qrcode.QRCode(border=2, error_correction=qrcode.constants.ERROR_CORRECT_M)
+        qr.add_data(data)
+        qr.make(fit=True)
+    except (ValueError, OSError):
+        return None
+    matrix = qr.get_matrix()
+    n = len(matrix)
+    parts = [
+        f"M{x},{y}h1v1h-1z"
+        for y, row in enumerate(matrix)
+        for x, dark in enumerate(row)
+        if dark
+    ]
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {n} {n}" '
+        f'width="{size}" height="{size}" shape-rendering="crispEdges" '
+        f'role="img" aria-label="QR para abrir el tablero en el celular">'
+        f'<rect width="{n}" height="{n}" fill="#ffffff"/>'
+        f'<path d="{"".join(parts)}" fill="#000000"/></svg>'
+    )
+
+
+def qr_page(url: str, local_url: str = "") -> str:
+    """Página con el QR grande y los pasos para el celular."""
+    svg = qr_svg(url)
+    if svg is None:
+        return (
+            "<!doctype html><meta charset='utf-8'>"
+            "<body style='background:#0b0f14;color:#e8eef4;font-family:system-ui;padding:40px'>"
+            "<p>No se pudo generar el QR (falta el módulo <code>qrcode</code>).</p>"
+            f"<p>Abre esta dirección en el celular:</p><p><code>{escape(url)}</code></p>"
+            "</body>"
+        )
+    return f"""<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATS Dash · Conectar celular</title>
+<style>
+:root{{color-scheme:dark}}
+*{{box-sizing:border-box}}
+body{{margin:0;min-height:100dvh;display:grid;place-items:center;
+     background:radial-gradient(900px 500px at 50% -10%,#14202c 0,#07090c 60%);
+     color:#e8eef4;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px}}
+main{{display:flex;flex-direction:column;align-items:center;gap:16px;max-width:560px}}
+h1{{font-size:22px;margin:0;letter-spacing:.02em}}
+p{{margin:0;color:#9aa8b5;font-size:15px;text-align:center;line-height:1.45}}
+.card{{background:#fff;padding:16px;border-radius:20px;
+      box-shadow:0 18px 60px rgba(0,0,0,.55);line-height:0}}
+code{{background:#101820;border:1px solid #223040;border-radius:10px;padding:8px 12px;
+      font-size:13px;color:#bcd3e6;word-break:break-all;display:inline-block;max-width:100%}}
+.paso{{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#c6d2de}}
+.num{{background:#1b2733;border:1px solid #2a3b4d;color:#8fd0ff;border-radius:999px;
+      width:22px;height:22px;display:grid;place-items:center;font-size:12px;flex:none}}
+.abrir{{margin-top:6px;color:#8fd0ff;font-size:14px;text-decoration:none;
+       border:1px solid #2a3b4d;border-radius:12px;padding:10px 16px;background:#101820}}
+.abrir:hover{{background:#16222e}}
+</style>
+</head>
+<body>
+<main>
+  <h1>📱 Abrir el tablero en el celular</h1>
+  <div class="card">{svg}</div>
+  <div class="paso"><span class="num">1</span><span>Abre la cámara del celular y apunta al QR.</span></div>
+  <div class="paso"><span class="num">2</span><span>Toca el aviso: se abre la app con la clave ya puesta.</span></div>
+  <div class="paso"><span class="num">3</span><span>Añádela a la pantalla de inicio para usarla como app.</span></div>
+  <p>El celular debe estar en la misma WiFi que este PC.</p>
+  <code>{escape(url)}</code>
+  <a class="abrir" href="{escape(local_url or "/")}">Abrir el tablero en este PC →</a>
+</main>
+</body>
+</html>"""
 
 
 MIME_EXTRA = {
@@ -621,6 +704,18 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/") and not self._authorized():
             self._send(401, {"error": "token inválido"})
             return
+        if path == "/qr":
+            # El QR lleva el token dentro: no se sirve sin la clave.
+            if not self._authorized():
+                self._send(401, {"error": "token inválido"})
+                return
+            port = self.server.server_address[1]
+            token = self.server.token
+            suffix = "?token=" + quote(token, safe="") if token else ""
+            url = f"http://{lan_ip()}:{port}/{suffix}"
+            local = f"http://127.0.0.1:{port}/{suffix}"
+            self._send(200, qr_page(url, local), "text/html")
+            return
         routes = {
             "/api/status": lambda: compact_status(),
             "/api/dash": lambda: dash_status(),
@@ -937,6 +1032,7 @@ def main() -> int:
     lan_url = f"http://{lan_ip()}:{port}/{suffix}"
     print(f"Relay ATS en {lan_url}", flush=True)
     print(f"Panel local: {local_url}", flush=True)
+    print(f"QR grande: http://127.0.0.1:{port}/qr{suffix}", flush=True)
     if not args.no_qr and (args.qr or getattr(sys.stdout, "isatty", lambda: False)()):
         print("\nEscanea este QR con el celular (misma WiFi):", flush=True)
         if not print_qr(lan_url):
@@ -958,8 +1054,9 @@ def main() -> int:
                   "--install-plugin (o el acceso «Instalar plugin ATS»).",
                   flush=True)
     if not args.no_browser and (args.open_browser or getattr(sys, "frozen", False)):
+        # El lanzador abre el QR con las credenciales; desde ahí se entra al tablero.
         try:
-            webbrowser.open(local_url)
+            webbrowser.open(f"http://127.0.0.1:{port}/qr{suffix}")
         except OSError:
             pass
     try:

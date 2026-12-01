@@ -14,8 +14,11 @@ app de escritorio Electron: este es el programa que habla con ATS.
 - Lector del plugin `scs-telemetry.dll` en Windows (`Local\SCSTelemetry`).
 - Botones que envían las teclas reales configuradas en ATS (`SendInput`).
 - Plugin de telemetría incluido en la carpeta.
-- QR en la consola: escanéalo con el celular y entra directo, sin escribir la
-  IP ni el token.
+- QR grande con las credenciales: al arrancar se abre en el navegador del PC
+  (`/qr`) y también se dibuja en la consola. El celular entra directo, sin
+  escribir la IP ni el token.
+- Lector de QR dentro de la app (Ajustes → **📷 Escanear QR del servidor**):
+  abre la cámara o toma una foto del QR y rellena URL y token solo.
 
 ## Instalación (una sola vez)
 
@@ -44,21 +47,21 @@ Ejecuta **`ATS-Dash-Server-Setup.exe`** y sigue el asistente. El instalador:
 
 ## Uso
 
-Al arrancar verás algo así:
+Al arrancar se abre en el navegador del PC una página con el **QR grande** y
+la URL con el token ya incluido. En la consola también verás:
 
 ```
 Relay ATS en http://192.168.1.30:8765/?token=XXXXXXXX
 Panel local: http://127.0.0.1:8765/?token=XXXXXXXX
-
-Escanea este QR con el celular (misma WiFi):
-███████████████████████████████
-...
+QR grande: http://127.0.0.1:8765/qr?token=XXXXXXXX
 ```
 
-- En el PC se abre el panel solo.
-- En el celular, escanea el QR o abre
+- En el celular, escanea el QR de la pantalla o abre
   `http://192.168.1.30:8765/?token=XXXXXXXX`.
   Añádela a la pantalla de inicio si quieres (funciona como app).
+- Si ya tienes la app abierta y cambiaste de red: Ajustes → **📷 Escanear QR
+  del servidor**. Con HTTPS usa la cámara en vivo; por HTTP (la URL del relay)
+  toma una foto del QR y la lee en el momento.
 - El token se guarda en `%LOCALAPPDATA%\ATS Dash Server\token.txt`; puedes
   cambiarlo con `--token TUCLAVE` o desactivarlo con `--no-token`.
 

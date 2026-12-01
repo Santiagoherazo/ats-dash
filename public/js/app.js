@@ -38,6 +38,16 @@ const fmt = (v, d = 0) => (Number.isFinite(v) ? v.toLocaleString('es', { minimum
 $('#b-full').innerHTML = icon('fullscreen');
 $('#b-settings').innerHTML = icon('gear');
 
+/* Botón de QR: sólo cuando la app la sirve el propio relay (no en Vercel). */
+const phoneBtn = $('#b-phone');
+if (window.ATS_RELAY_ORIGIN) {
+  phoneBtn.hidden = false;
+  phoneBtn.addEventListener('click', () => {
+    const t = cfg.token ? '?token=' + encodeURIComponent(cfg.token) : '';
+    window.open('/qr' + t, '_blank', 'noopener');
+  });
+}
+
 /* ───────────── relojes ───────────── */
 const G = {};
 let gaugeKey = '';
@@ -469,6 +479,153 @@ async function discoverRelays(quiet = false) {
 }
 $('#b-discover').addEventListener('click', () => discoverRelays(false));
 $('#sel-discovered').addEventListener('change', (e) => { $('#in-url').value = e.target.value; checkMixed(); });
+
+/* ───────────── lector de QR (cámara o foto) ───────────── */
+const scanDlg = $('#dlg-scan');
+const scanFile = $('#scan-file');
+const scanImg = $('#scan-img');
+const scanMsg = $('#scan-msg');
+let scanStream = null, scanRAF = 0;
+
+/* Acepta la URL del relay (con ?token=) o un JSON {url, token}. */
+function parseQrPayload(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return null;
+  try {
+    const j = JSON.parse(raw);
+    if (j && typeof j === 'object') {
+      const url = cleanUrl(j.url || j.relay || '');
+      if (url) return { url, token: String(j.token || j.key || '') };
+    }
+  } catch { /* no es JSON */ }
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+    const token = u.searchParams.get('token') || '';
+    u.searchParams.delete('token');
+    const url = cleanUrl(u.origin + (u.pathname === '/' ? '' : u.pathname));
+    return url ? { url, token } : null;
+  } catch { return null; }
+}
+
+function useQr(got) {
+  $('#in-url').value = got.url;
+  if (got.token) $('#in-token').value = got.token;
+  checkMixed();
+  stopScan();
+  scanDlg.close();
+  if (mixedContentProblem(cleanUrl(got.url))) {
+    toast('QR leído, pero esta página HTTPS no puede hablar con la IP local.', true);
+    return;
+  }
+  toast('✔ QR leído: conectando con ' + got.url);
+  $('#b-connect').click();
+}
+
+function qrFromPixels(data, w, h) {
+  if (typeof window.jsQR !== 'function') return null;
+  const code = window.jsQR(data, w, h, { inversionAttempts: 'attemptBoth' });
+  return code && code.data ? code.data : null;
+}
+
+function scanTick() {
+  if (!scanStream) return;
+  const v = $('#scan-video');
+  if (v.readyState >= 2 && v.videoWidth) {
+    const scale = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(v.videoWidth * scale);
+    c.height = Math.round(v.videoHeight * scale);
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(v, 0, 0, c.width, c.height);
+    const img = ctx.getImageData(0, 0, c.width, c.height);
+    const text = qrFromPixels(img.data, c.width, c.height);
+    if (text) {
+      const got = parseQrPayload(text);
+      if (got) { useQr(got); return; }
+      scanMsg.className = 'test-out bad';
+      scanMsg.textContent = 'Ese QR no parece de ATS Dash. Usa el que muestra el servidor.';
+    }
+  }
+  scanRAF = requestAnimationFrame(scanTick);
+}
+
+function stopScan() {
+  cancelAnimationFrame(scanRAF); scanRAF = 0;
+  if (scanStream) { scanStream.getTracks().forEach((t) => t.stop()); scanStream = null; }
+  const v = $('#scan-video'); if (v) v.srcObject = null;
+}
+
+async function loadPhoto(file) {
+  if (window.createImageBitmap) return createImageBitmap(file);
+  return new Promise((ok, bad) => {
+    const im = new Image();
+    im.onload = () => ok(im);
+    im.onerror = () => bad(new Error('no se pudo abrir la imagen'));
+    im.src = URL.createObjectURL(file);
+  });
+}
+
+async function scanPhoto(file) {
+  scanMsg.className = 'test-out'; scanMsg.textContent = 'Leyendo la foto…';
+  try {
+    const bmp = await loadPhoto(file);
+    const scale = Math.min(1, 1100 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bmp, 0, 0, c.width, c.height);
+    scanImg.src = c.toDataURL('image/jpeg', 0.85); scanImg.hidden = false;
+    const img = ctx.getImageData(0, 0, c.width, c.height);
+    const text = qrFromPixels(img.data, c.width, c.height);
+    if (!text) {
+      scanMsg.className = 'test-out bad';
+      scanMsg.textContent = 'No encontré un QR en la foto. Acércate más y procura que se vea completo y sin reflejos.';
+      return;
+    }
+    const got = parseQrPayload(text);
+    if (!got) {
+      scanMsg.className = 'test-out bad';
+      scanMsg.textContent = 'Ese QR no parece de ATS Dash. Usa el que muestra el servidor.';
+      return;
+    }
+    scanMsg.className = 'test-out ok';
+    scanMsg.textContent = '✔ QR leído: ' + got.url;
+    useQr(got);
+  } catch (e) {
+    scanMsg.className = 'test-out bad';
+    scanMsg.textContent = 'No pude leer la foto: ' + (e.message || e);
+  }
+}
+
+if (!desktop?.isDesktop && typeof window.jsQR === 'function') $('#scan-row').hidden = false;
+
+$('#b-scan').addEventListener('click', async () => {
+  scanImg.hidden = true; $('#scan-live').hidden = true; $('#scan-shot').hidden = false;
+  scanMsg.className = 'test-out'; scanMsg.textContent = 'Apunta la cámara al QR que muestra el servidor en el PC.';
+  if (!scanDlg.open) scanDlg.showModal();
+  /* La cámara en vivo exige HTTPS o localhost; por HTTP usamos foto. */
+  if (!(window.isSecureContext && navigator.mediaDevices?.getUserMedia)) return;
+  try {
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    $('#scan-video').srcObject = scanStream;
+    $('#scan-live').hidden = false; $('#scan-shot').hidden = true;
+    await $('#scan-video').play().catch(() => {});
+    scanTick();
+  } catch {
+    scanMsg.textContent = 'No pude abrir la cámara. Usa «Tomar foto del QR».';
+  }
+});
+$('#scan-shot').addEventListener('click', () => scanFile.click());
+scanFile.addEventListener('change', () => {
+  const f = scanFile.files && scanFile.files[0];
+  scanFile.value = '';
+  if (f) scanPhoto(f);
+});
+$('#scan-close').addEventListener('click', () => scanDlg.close());
+scanDlg.addEventListener('close', stopScan);
+scanDlg.addEventListener('click', (e) => { if (e.target === scanDlg) scanDlg.close(); });
+
 
 $('#b-settings').addEventListener('click', openSettings);
 $('#in-url').addEventListener('input', checkMixed);
