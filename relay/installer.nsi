@@ -2,7 +2,6 @@
 Unicode true
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
-!include "x64.nsh"
 
 !define APPNAME "ATS Dash Server"
 !define APPEXE "ats-dash-server.exe"
@@ -14,7 +13,6 @@ InstallDir "$PROGRAMFILES64\ATS Dash Server"
 InstallDirRegKey HKLM "${UNINSTKEY}" "InstallLocation"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
-SetRegView 64
 
 !define MUI_ABORTWARNING
 !define MUI_ICON "..\desktop\build\icon.ico"
@@ -28,6 +26,7 @@ SetRegView 64
 !insertmacro MUI_LANGUAGE "Spanish"
 
 Section "Servidor ATS Dash" SecMain
+  SetRegView 64
   SetOutPath "$INSTDIR"
   File /r "dist\ATS-Dash-Server\*"
 
@@ -58,6 +57,7 @@ Section "Servidor ATS Dash" SecMain
 SectionEnd
 
 Section "Uninstall"
+  SetRegView 64
   nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="ATS Dash Server TCP"'
   nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="ATS Dash Server UDP"'
   Delete "$SMPROGRAMS\ATS Dash Server\ATS Dash Server.lnk"
