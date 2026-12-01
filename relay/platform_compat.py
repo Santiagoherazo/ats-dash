@@ -541,12 +541,14 @@ def _steam_roots() -> list[Path]:
                 (winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam"),
                 (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Valve\Steam"),
             ):
-                try:
-                    with winreg.OpenKey(hive, key_name) as key:
-                        value = winreg.QueryValueEx(key, "SteamPath")[0]
-                        roots.append(Path(value))
-                except OSError:
-                    pass
+                for value_name in ("SteamPath", "InstallPath"):
+                    try:
+                        with winreg.OpenKey(hive, key_name) as key:
+                            value = winreg.QueryValueEx(key, value_name)[0]
+                            roots.append(Path(value))
+                            break
+                    except OSError:
+                        continue
         except ImportError:
             pass
         roots.extend([

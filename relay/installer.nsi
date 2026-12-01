@@ -20,6 +20,8 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
+!define MUI_FINISHPAGE_RUN "$INSTDIR\ats-dash-server.exe"
+!define MUI_FINISHPAGE_RUN_TEXT "Abrir ATS Dash Server ahora"
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
@@ -44,6 +46,7 @@ Section "Servidor ATS Dash" SecMain
   CreateShortcut "$SMPROGRAMS\ATS Dash Server\ATS Dash Server.lnk" "$INSTDIR\${APPEXE}" "--open-browser" "$INSTDIR\${APPEXE}" 0
   CreateShortcut "$SMPROGRAMS\ATS Dash Server\Instalar plugin en ATS.lnk" "$INSTDIR\install_plugin.bat" "" "$INSTDIR\${APPEXE}" 0
   CreateShortcut "$SMPROGRAMS\ATS Dash Server\Abrir puertos de red.lnk" "$INSTDIR\abrir_firewall.bat" "" "$INSTDIR\${APPEXE}" 0
+  CreateShortcut "$SMPROGRAMS\ATS Dash Server\Desinstalar.lnk" "$INSTDIR\Uninstall.exe"
 
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKLM "${UNINSTKEY}" "DisplayName" "${APPNAME}"
@@ -63,6 +66,7 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\ATS Dash Server\ATS Dash Server.lnk"
   Delete "$SMPROGRAMS\ATS Dash Server\Instalar plugin en ATS.lnk"
   Delete "$SMPROGRAMS\ATS Dash Server\Abrir puertos de red.lnk"
+  Delete "$SMPROGRAMS\ATS Dash Server\Desinstalar.lnk"
   RMDir "$SMPROGRAMS\ATS Dash Server"
   DeleteRegKey HKLM "${UNINSTKEY}"
   RMDir /r "$INSTDIR"

@@ -803,6 +803,22 @@ DISCOVERY_MAGIC = b"ATS_DASH_DISCOVER_V1"
 DISCOVERY_PORT = 49321
 
 
+def print_qr(url: str) -> bool:
+    """Dibuja un QR de la URL en la consola para abrirla con el celular."""
+    try:
+        import qrcode
+    except ImportError:
+        return False
+    try:
+        qr = qrcode.QRCode(border=1, error_correction=qrcode.constants.ERROR_CORRECT_L)
+        qr.add_data(url)
+        qr.make(fit=True)
+        qr.print_ascii(invert=True)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
 def start_discovery(port: int, http_port: int, token_required: bool):
     """Responde por UDP a la app de escritorio en la misma red.
 
@@ -859,6 +875,10 @@ def main() -> int:
                     help="abrir el panel en el navegador al arrancar")
     ap.add_argument("--no-browser", action="store_true",
                     help="no abrir el navegador")
+    ap.add_argument("--qr", action="store_true",
+                    help="mostrar un QR de la URL para el celular")
+    ap.add_argument("--no-qr", action="store_true",
+                    help="no mostrar el QR")
     ap.add_argument("--install-plugin", action="store_true",
                     help="copiar scs-telemetry.dll a la carpeta de ATS y salir")
     ap.add_argument("--ats-dir", help="carpeta de instalación de ATS")
@@ -917,6 +937,11 @@ def main() -> int:
     lan_url = f"http://{lan_ip()}:{port}/{suffix}"
     print(f"Relay ATS en {lan_url}", flush=True)
     print(f"Panel local: {local_url}", flush=True)
+    if not args.no_qr and (args.qr or getattr(sys.stdout, "isatty", lambda: False)()):
+        print("\nEscanea este QR con el celular (misma WiFi):", flush=True)
+        if not print_qr(lan_url):
+            print("  (instala «qrcode» para ver el QR: pip install qrcode)", flush=True)
+        print(flush=True)
     if discovery is not None:
         print(f"Descubrimiento LAN: UDP {args.discovery_port}", flush=True)
     print(f"Telemetría: {tx.SOURCE} · {len(FIELDS)} campos · "

@@ -23,14 +23,14 @@ abrir_firewall.bat
 run_server.bat
 ```
 
-Al arrancar imprime dos URLs:
+Al arrancar imprime dos URLs y un QR:
 
 ```
 Relay ATS en http://192.168.1.30:8765/?token=XXXXXXXX
 Panel local: http://127.0.0.1:8765/?token=XXXXXXXX
 ```
 
-Abre la primera en el celular (misma WiFi). La app se sirve desde el propio
+Abre la primera en el celular (misma WiFi) o escanea el QR de la consola. La app se sirve desde el propio
 servidor, usa la API en el mismo origen y no necesita HTTPS ni túnel.
 
 Instrucciones completas en [`relay/README_WINDOWS.md`](relay/README_WINDOWS.md).
@@ -47,8 +47,11 @@ pyinstaller --noconfirm --clean ats_dash_server.spec
 ```
 
 El workflow [`.github/workflows/server-windows.yml`](.github/workflows/server-windows.yml)
-hace todo eso en GitHub Actions y deja `ATS-Dash-Server-Windows.zip` como
-artefacto.
+hace todo eso en GitHub Actions y deja dos artefactos:
+
+- `ATS-Dash-Server-Setup.exe`: instalador (copia el servidor, instala el
+  plugin en ATS, abre el firewall y crea accesos directos).
+- `ATS-Dash-Server-Windows.zip`: versión portátil con los `.bat`.
 
 En Linux, para desarrollo:
 
