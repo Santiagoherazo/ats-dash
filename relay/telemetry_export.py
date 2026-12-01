@@ -224,6 +224,7 @@ def build_fields():
             add(f"{base}.con_b.{n}", "bool", 16)
         add(f"{base}.com_b.wheelOnGround", "bool", 16)
         add(f"{base}.com_b.attached", "bool")
+        pad(6000 + t * 1560 + 84)        # buffer_b[3] del header
         add(f"{base}.com_ui.wheelSubstance", "u32", 16)
         add(f"{base}.con_ui.wheelCount", "u32")
         for n in ("cargoDamage", "wearChassis", "wearWheels", "wearBody"):
@@ -241,6 +242,7 @@ def build_fields():
             add(f"{base}.con_fv.{n}", "f32")
         for axis in "XYZ":
             add(f"{base}.con_fv.wheelPosition{axis}", "f32", 16)
+        pad(6000 + t * 1560 + 872)       # buffer_fv[4] del header
         for n in ("worldX", "worldY", "worldZ", "rotationX", "rotationY", "rotationZ"):
             add(f"{base}.com_dp.{n}", "f64")
         for n in ("id", "cargoAcessoryId", "bodyType", "brandId", "brand",
