@@ -21,14 +21,15 @@ LANCERT_NAME = "lancert.exe" if sys.platform == "win32" else "lancert"
 
 
 def find_lancert() -> str | None:
-    """Busca el binario lancert junto al servidor, en ~/.local/bin o en PATH."""
-    here = Path(sys.executable).resolve().parent
-    candidates = [
-        here / LANCERT_NAME,
-        Path(__file__).resolve().parent / LANCERT_NAME,
-        Path.home() / ".local" / "bin" / LANCERT_NAME,
-    ]
-    for candidate in candidates:
+    """Busca lancert junto al servidor, en el bundle, ~/.local/bin o PATH."""
+    bases = [Path(sys.executable).resolve().parent]
+    bundle = getattr(sys, "_MEIPASS", None)
+    if bundle:
+        bases.append(Path(bundle))
+    bases.append(Path(__file__).resolve().parent)
+    bases.append(Path.home() / ".local" / "bin")
+    for base in bases:
+        candidate = base / LANCERT_NAME
         if candidate.is_file():
             return str(candidate)
     return shutil.which(LANCERT_NAME)
