@@ -214,7 +214,7 @@ for _i in range(1, 25):
 # Teclas que SendInput debe marcar como extendidas.
 WIN_EXTENDED = {
     0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E, 0x23, 0x24, 0x21, 0x22,
-    0xA3, 0xA5, 0x5B, 0x5C, 0x0D, 0x6F, 0x2C,
+    0xA3, 0xA5, 0x5B, 0x5C, 0x6F,
 }
 
 if IS_WINDOWS:
@@ -298,6 +298,8 @@ if IS_WINDOWS:
     SW_RESTORE = 9
     CREATE_NO_WINDOW = 0x08000000
 
+TAP_SECONDS = 0.04
+
 
 def _vk_for(name: str) -> Optional[int]:
     name = (name or "").strip().lower()
@@ -329,9 +331,9 @@ def _send_vk(vk: int, up: bool = False) -> bool:
 
 
 def _send_vk_chord(vk: int, up: bool = False) -> bool:
-    """Igual que _send_vk pero con wVk además del scan code.
+    """Envía la tecla sólo con wVk, sin scan code.
 
-    Algunos juegos leen sólo wVk; se envían ambos sin KEYEVENTF_SCANCODE.
+    Respaldo para juegos que leen el virtual-key en vez del scan code.
     """
     if not IS_WINDOWS or not vk:
         return False
@@ -421,8 +423,17 @@ def send_key(key: str) -> bool:
     vk = _vk_for(key)
     if not vk:
         return False
-    # El primer intento usa scan code (DirectInput); si falla, wVk.
-    return _send_vk(vk) or _send_vk_chord(vk)
+    # Un toque completo: abajo, pausa corta y arriba. Sin el keyup la tecla
+    # queda "pulsada" para Windows y los siguientes toques se ignoran.
+    if _send_vk(vk):
+        time.sleep(TAP_SECONDS)
+        _send_vk(vk, up=True)
+        return True
+    if _send_vk_chord(vk):
+        time.sleep(TAP_SECONDS)
+        _send_vk_chord(vk, up=True)
+        return True
+    return False
 
 
 def key_down(key: str) -> bool:
