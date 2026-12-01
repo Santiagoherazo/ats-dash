@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Arranca el relay de ATS y (opcional) un túnel HTTPS gratuito con cloudflared,
+# Arranca el relay de ATS y (opcional) un túnel HTTPS gratuito,
 # necesario porque la app en Vercel es HTTPS y el navegador bloquea HTTP de la LAN.
 #
-# Uso:   ./iniciar_relay.sh MI_CLAVE            # relay + túnel HTTPS
-#        ./iniciar_relay.sh MI_CLAVE --sin-tunel # solo relay (LAN, HTTP)
+# Uso:   ./iniciar_relay.sh MI_CLAVE                 # relay + túnel HTTPS
+#        ./iniciar_relay.sh MI_CLAVE --sin-tunel     # solo relay (LAN, HTTP)
+#        ./iniciar_relay.sh MI_CLAVE --localhost-run # túnel por SSH (respaldo)
+#
+# Nota: la app de escritorio (desktop/) no necesita túnel en la misma red.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -37,8 +40,31 @@ if ! command -v cloudflared >/dev/null 2>&1; then
   exit 0
 fi
 
+tunel_ssh() {
+  echo
+  echo "Abriendo túnel HTTPS con localhost.run (SSH)…"
+  echo "Copia la URL https://*.lhr.life que aparece abajo y pégala en Ajustes."
+  echo
+  # El relay tiene el token, así que la URL pública sigue pidiendo la clave.
+  ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=30 \
+      -o ExitOnForwardFailure=yes \
+      -R 80:localhost:"$PORT" nokey@localhost.run
+}
+
+if [[ "${2:-}" == "--localhost-run" ]]; then
+  tunel_ssh || true
+  wait $RELAY_PID
+  exit 0
+fi
+
 echo
 echo "Abriendo túnel HTTPS… copia la URL https://*.trycloudflare.com que aparece abajo"
 echo "y pégala en la app (Ajustes) junto con tu clave."
 echo
-cloudflared tunnel --url "http://localhost:$PORT" --no-autoupdate
+if ! cloudflared tunnel --url "http://localhost:$PORT" --no-autoupdate; then
+  echo
+  echo "cloudflared falló (a veces Cloudflare limita los quick tunnels con 429)."
+  echo "Probando el respaldo por SSH…"
+  tunel_ssh || true
+fi
+wait $RELAY_PID
