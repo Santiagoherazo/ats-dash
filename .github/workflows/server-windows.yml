@@ -41,6 +41,18 @@ jobs:
             throw "scs-telemetry.dll con hash inesperado: $hash"
           }
 
+      - name: Lancert (certificado público)
+        shell: pwsh
+        run: |
+          $url = "https://github.com/lucor/lancert-cli/releases/download/v0.6.0/lancert_0.6.0_windows_amd64.zip"
+          Invoke-WebRequest -Uri $url -OutFile lancert.zip
+          $hash = (Get-FileHash lancert.zip -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne "9d2c089fe075c125d8f9b3ae181fd828e839d6f2c3c019bdc0dea3a0b05a7fe7") {
+            throw "lancert.zip con hash inesperado: $hash"
+          }
+          Expand-Archive lancert.zip -DestinationPath lancert
+          Copy-Item "lancert/lancert.exe" .
+
       - name: Compilar servidor
         run: python -m PyInstaller --noconfirm --clean ats_dash_server.spec
 

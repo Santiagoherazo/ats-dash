@@ -32,13 +32,16 @@ Pintura (token incluido):
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import mimetypes
 import os
 import socket
+import ssl
 import sys
 import threading
 import time
+import uuid
 import webbrowser
 from datetime import datetime, timezone
 from html import escape
@@ -49,6 +52,7 @@ from urllib.parse import parse_qs, quote, urlparse
 import ats_control_center as cc
 import paint_api
 import platform_compat as pc
+import public_tls
 import telemetry_export as tx
 
 FIELDS = tx.build_fields()
@@ -290,8 +294,76 @@ def qr_svg(data: str, size: int = 360) -> str | None:
     )
 
 
-def qr_page(url: str, local_url: str = "") -> str:
-    """Página con el QR grande y los pasos para el celular."""
+def ca_mobileconfig(ca_pem: bytes) -> str | None:
+    """Perfil .mobileconfig para instalar la CA local en iPhone/iPad."""
+    try:
+        der = ssl.PEM_cert_to_DER_cert(ca_pem.decode("ascii"))
+    except (ValueError, UnicodeDecodeError):
+        return None
+    b64 = base64.b64encode(der).decode("ascii")
+    lines = "\n".join(b64[i:i + 64] for i in range(0, len(b64), 64))
+    uid = lambda: str(uuid.uuid4()).upper()  # noqa: E731
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>PayloadCertificateFileName</key><string>ATS-Dash-CA.cer</string>
+      <key>PayloadContent</key>
+      <data>
+{lines}
+      </data>
+      <key>PayloadDescription</key><string>Certificado local del servidor ATS Dash</string>
+      <key>PayloadDisplayName</key><string>ATS Dash Local CA</string>
+      <key>PayloadIdentifier</key><string>local.atsdash.ca.{uid()}</string>
+      <key>PayloadType</key><string>com.apple.security.root</string>
+      <key>PayloadUUID</key><string>{uid()}</string>
+      <key>PayloadVersion</key><integer>1</integer>
+    </dict>
+  </array>
+  <key>PayloadDescription</key><string>Permite que el celular abra el tablero de ATS Dash con cámara en vivo.</string>
+  <key>PayloadDisplayName</key><string>ATS Dash · Certificado local</string>
+  <key>PayloadIdentifier</key><string>local.atsdash.profile.{uid()}</string>
+  <key>PayloadRemovalDisallowed</key><false/>
+  <key>PayloadType</key><string>Configuration</string>
+  <key>PayloadUUID</key><string>{uid()}</string>
+  <key>PayloadVersion</key><integer>1</integer>
+</dict>
+</plist>
+"""
+
+
+def watch_public_cert(server, ip: str, cert_path: Path) -> None:
+    """Renueva el certificado público y recarga TLS cuando cambia el archivo."""
+    try:
+        last = cert_path.stat().st_mtime
+    except OSError:
+        last = 0.0
+    while True:
+        time.sleep(12 * 3600)
+        try:
+            public = public_tls.ensure_public_cert(ip)
+            if not public:
+                continue
+            path = Path(public["cert"])
+            mtime = path.stat().st_mtime
+            if mtime == last:
+                continue
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            context.minimum_version = ssl.TLSVersion.TLSv1_2
+            context.load_cert_chain(public["cert"], public["key"])
+            server.ssl_context = context
+            last = mtime
+            print(f"Certificado renovado: {public['host']}", flush=True)
+        except (OSError, ssl.SSLError):
+            pass
+
+
+def qr_page(url: str, local_url: str = "", ca_url: str = "",
+            https: bool = False, http_url: str = "") -> str:
+    """Página de conexión: certificado local (si hace falta) y QR del tablero."""
     svg = qr_svg(url)
     if svg is None:
         return (
@@ -301,6 +373,46 @@ def qr_page(url: str, local_url: str = "") -> str:
             f"<p>Abre esta dirección en el celular:</p><p><code>{escape(url)}</code></p>"
             "</body>"
         )
+    ca_svg = qr_svg(ca_url, 300) if ca_url else None
+    if ca_svg:
+        left = f"""
+    <section class="cert">
+      <h2><span class="badge">1</span> Prepara el celular (solo una vez)</h2>
+      <p class="mini">La cámara en vivo necesita una conexión segura. Escanea este QR
+         con el celular e instala el certificado local de ATS Dash.</p>
+      <div class="card small">{ca_svg}</div>
+      <a class="abrir" href="{escape(ca_url)}">Descargar el certificado</a>
+      <details>
+        <summary>Android / iPhone: cómo se instala</summary>
+        <p class="mini"><b>Android:</b> abre el enlace y acepta; el sistema pide un
+           nombre y el tipo «Certificado de CA». Si no aparece, ve a Ajustes →
+           Seguridad → Cifrado y credenciales → Instalar certificado → Certificado de CA.</p>
+        <p class="mini"><b>iPhone:</b> Safari descarga un perfil; abre Ajustes → General →
+           VPN y gestión de dispositivos → instala «ATS Dash». Luego ve a Ajustes →
+           General → Información → Ajustes de confianza de certificados y activa
+           «ATS Dash Local CA».</p>
+        <p class="mini">Si ya lo instalaste antes, salta directo al paso 2.</p>
+      </details>
+    </section>"""
+        right_head = '<h2><span class="badge">2</span> Escanea este QR</h2>'
+        cols = "cols"
+        status = ""
+    else:
+        left = ""
+        right_head = "<h2>Escanea este QR</h2>"
+        cols = "cols solo"
+        if https:
+            status = ('<p class="ok">✔ Conexión segura activa: la cámara del '
+                      'celular funciona en tiempo real.</p>')
+        else:
+            status = ('<p class="aviso">La cámara en vivo no está disponible '
+                      '(falta el módulo <code>cryptography</code> en el servidor). '
+                      'Puedes usar el escáner por foto.</p>')
+    fallback = ""
+    if http_url:
+        fallback = (f'<p class="mini">¿El celular no abre la conexión segura? '
+                    f'Usa el tablero por HTTP (sin cámara en vivo): '
+                    f'<a href="{escape(http_url)}">{escape(http_url)}</a></p>')
     return f"""<!doctype html>
 <html lang="es">
 <head>
@@ -312,32 +424,53 @@ def qr_page(url: str, local_url: str = "") -> str:
 *{{box-sizing:border-box}}
 body{{margin:0;min-height:100dvh;display:grid;place-items:center;
      background:radial-gradient(900px 500px at 50% -10%,#14202c 0,#07090c 60%);
-     color:#e8eef4;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px}}
-main{{display:flex;flex-direction:column;align-items:center;gap:16px;max-width:560px}}
+     color:#e8eef4;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:22px}}
+main{{display:flex;flex-direction:column;align-items:center;gap:16px;max-width:1000px;width:100%}}
 h1{{font-size:22px;margin:0;letter-spacing:.02em}}
-p{{margin:0;color:#9aa8b5;font-size:15px;text-align:center;line-height:1.45}}
-.card{{background:#fff;padding:16px;border-radius:20px;
-      box-shadow:0 18px 60px rgba(0,0,0,.55);line-height:0}}
+h2{{font-size:16px;margin:0;color:#dbe7f3;display:flex;align-items:center;gap:8px}}
+p{{margin:0;color:#9aa8b5;font-size:14px;text-align:center;line-height:1.45}}
+.mini{{font-size:12.5px;text-align:left;color:#8fa0b1;line-height:1.55}}
+.cols{{display:grid;gap:18px;width:100%;grid-template-columns:1fr}}
+@media(min-width:820px){{
+  .cols{{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+  .cols.solo{{grid-template-columns:minmax(0,520px);justify-content:center}}
+}}
+section{{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}}
+.card{{background:#fff;padding:14px;border-radius:20px;
+      box-shadow:0 18px 60px rgba(0,0,0,.55);line-height:0;max-width:100%}}
+.card.small{{padding:10px;border-radius:16px}}
+.card svg{{width:100%;height:auto;max-width:360px}}
+.cert{{border:1px solid #243040;border-radius:18px;padding:16px;
+      background:linear-gradient(180deg,#111923,#0b0f14)}}
+.badge{{background:#1b2733;border:1px solid #2a3b4d;color:#8fd0ff;border-radius:999px;
+      width:24px;height:24px;display:grid;place-items:center;font-size:13px;flex:none}}
+details{{width:100%;background:#0d141b;border:1px solid #1f2b38;border-radius:12px;padding:10px 12px}}
+summary{{cursor:pointer;font-size:13px;color:#bcd3e6}}
+summary + p{{margin-top:8px}}
+.ok{{color:#7ee2a8}}
+.aviso{{color:#ffd28a}}
 code{{background:#101820;border:1px solid #223040;border-radius:10px;padding:8px 12px;
       font-size:13px;color:#bcd3e6;word-break:break-all;display:inline-block;max-width:100%}}
-.paso{{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#c6d2de}}
-.num{{background:#1b2733;border:1px solid #2a3b4d;color:#8fd0ff;border-radius:999px;
-      width:22px;height:22px;display:grid;place-items:center;font-size:12px;flex:none}}
-.abrir{{margin-top:6px;color:#8fd0ff;font-size:14px;text-decoration:none;
+.abrir{{margin-top:2px;color:#8fd0ff;font-size:14px;text-decoration:none;
        border:1px solid #2a3b4d;border-radius:12px;padding:10px 16px;background:#101820}}
 .abrir:hover{{background:#16222e}}
 </style>
 </head>
 <body>
 <main>
-  <h1>📱 Abrir el tablero en el celular</h1>
-  <div class="card">{svg}</div>
-  <div class="paso"><span class="num">1</span><span>Abre la cámara del celular y apunta al QR.</span></div>
-  <div class="paso"><span class="num">2</span><span>Toca el aviso: se abre la app con la clave ya puesta.</span></div>
-  <div class="paso"><span class="num">3</span><span>Añádela a la pantalla de inicio para usarla como app.</span></div>
-  <p>El celular debe estar en la misma WiFi que este PC.</p>
-  <code>{escape(url)}</code>
-  <a class="abrir" href="{escape(local_url or "/")}">Abrir el tablero en este PC →</a>
+  <h1>📱 Conectar el celular</h1>
+  <div class="{cols}">
+    {left}
+    <section class="board">
+      {status}
+      {right_head}
+      <div class="card">{svg}</div>
+      <p>El celular debe estar en la misma WiFi que este PC.</p>
+      <code>{escape(url)}</code>
+      {fallback}
+      <a class="abrir" href="{escape(local_url or "/")}">Abrir el tablero en este PC →</a>
+    </section>
+  </div>
 </main>
 </body>
 </html>"""
@@ -663,6 +796,45 @@ poll();
 """
 
 
+class RelayHTTPServer(ThreadingHTTPServer):
+    """HTTP y HTTPS en el mismo puerto.
+
+    El celular exige TLS para la cámara en vivo, pero el PC y los enlaces
+    viejos siguen usando HTTP. Se mira el primer byte: 0x16 es un ClientHello
+    de TLS; cualquier otra cosa es una petición HTTP normal.
+    """
+
+    ssl_context: ssl.SSLContext | None = None
+
+    def get_request(self):
+        sock, addr = self.socket.accept()
+        context = self.ssl_context
+        if context is None:
+            return sock, addr
+        try:
+            sock.settimeout(2.0)
+            first = sock.recv(1, socket.MSG_PEEK)
+            sock.settimeout(None)
+        except OSError:
+            try:
+                sock.close()
+            except OSError:
+                pass
+            raise
+        if first != b"\x16":
+            return sock, addr
+        try:
+            tls = context.wrap_socket(sock, server_side=True,
+                                      do_handshake_on_connect=False)
+        except (ssl.SSLError, OSError):
+            try:
+                sock.close()
+            except OSError:
+                pass
+            raise
+        return tls, addr
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "ATSRelay/1.0"
 
@@ -674,7 +846,8 @@ class Handler(BaseHTTPRequestHandler):
         return (self.headers.get("X-ATS-Token") == token
                 or query.get("token", [None])[0] == token)
 
-    def _send(self, status: int, payload, content_type: str = "application/json") -> None:
+    def _send(self, status: int, payload, content_type: str = "application/json",
+              filename: str | None = None) -> None:
         if isinstance(payload, (dict, list)):
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         elif isinstance(payload, str):
@@ -686,6 +859,8 @@ class Handler(BaseHTTPRequestHandler):
             content_type += "; charset=utf-8"
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
+        if filename:
+            self.send_header("Content-Disposition", f'inline; filename="{filename}"')
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-ATS-Token")
@@ -698,11 +873,33 @@ class Handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self) -> None:
         self._send(204, b"")
 
+    def _serve_ca(self, path: str) -> None:
+        """Entrega la CA local: perfil .mobileconfig para iOS, .crt para el resto."""
+        ca = getattr(self.server, "ca_cert", None)
+        if not ca or not Path(ca).is_file():
+            self._send(404, {"error": "certificado no disponible"})
+            return
+        pem = Path(ca).read_bytes()
+        ua = self.headers.get("User-Agent", "")
+        ios = ("iPhone" in ua or "iPad" in ua or "iPod" in ua)
+        if path == "/ca.mobileconfig" or (path == "/ca" and ios):
+            profile = ca_mobileconfig(pem)
+            if profile:
+                self._send(200, profile.encode("utf-8"),
+                           "application/x-apple-aspen-config",
+                           filename="ats-dash-ca.mobileconfig")
+                return
+        self._send(200, pem, "application/x-x509-ca-cert",
+                   filename="ats-dash-ca.crt")
+
     def do_GET(self) -> None:
         path = urlparse(self.path).path
         # La app web es pública; la telemetría y los mandos exigen token.
         if path.startswith("/api/") and not self._authorized():
             self._send(401, {"error": "token inválido"})
+            return
+        if path in ("/ca", "/ca.crt", "/ca.mobileconfig"):
+            self._serve_ca(path)
             return
         if path == "/qr":
             # El QR lleva el token dentro: no se sirve sin la clave.
@@ -712,9 +909,16 @@ class Handler(BaseHTTPRequestHandler):
             port = self.server.server_address[1]
             token = self.server.token
             suffix = "?token=" + quote(token, safe="") if token else ""
-            url = f"http://{lan_ip()}:{port}/{suffix}"
+            ip = lan_ip()
+            http_url = f"http://{ip}:{port}/{suffix}"
             local = f"http://127.0.0.1:{port}/{suffix}"
-            self._send(200, qr_page(url, local), "text/html")
+            https_port = getattr(self.server, "https_port", None)
+            tls_host = getattr(self.server, "tls_host", None)
+            https_url = (f"https://{tls_host or ip}:{https_port}/{suffix}"
+                         if https_port else "")
+            ca_url = f"http://{ip}:{port}/ca" if getattr(self.server, "ca_cert", None) else ""
+            self._send(200, qr_page(https_url or http_url, local, ca_url,
+                                    bool(https_url), http_url), "text/html")
             return
         routes = {
             "/api/status": lambda: compact_status(),
@@ -740,7 +944,11 @@ class Handler(BaseHTTPRequestHandler):
                 "service": "ats-dash-relay",
                 "version": 2,
                 "name": socket.gethostname(),
-                "http_port": self.server.server_address[1],
+                "http_port": getattr(self.server, "http_port",
+                                     self.server.server_address[1]),
+                "https_port": getattr(self.server, "https_port", None),
+                "tls": bool(getattr(self.server, "ssl_context", None)),
+                "tls_host": getattr(self.server, "tls_host", None),
                 "discovery_port": getattr(self.server, "discovery_port", None),
                 "token_required": bool(self.server.token),
                 "paint": True,
@@ -914,7 +1122,8 @@ def print_qr(url: str) -> bool:
         return False
 
 
-def start_discovery(port: int, http_port: int, token_required: bool):
+def start_discovery(port: int, http_port: int, token_required: bool,
+                    https_port: int | None = None):
     """Responde por UDP a la app de escritorio en la misma red.
 
     No envía el token: solo el nombre del equipo, el puerto HTTP y si hace
@@ -933,6 +1142,7 @@ def start_discovery(port: int, http_port: int, token_required: bool):
         "version": 2,
         "name": socket.gethostname(),
         "port": http_port,
+        "https_port": https_port,
         "token_required": token_required,
     }).encode("utf-8")
 
@@ -962,6 +1172,13 @@ def main() -> int:
     ap.add_argument("--no-token", action="store_true",
                     help="desactiva la clave (sólo en una red de confianza)")
     ap.add_argument("--web-dir", help="carpeta de la app web a servir")
+    ap.add_argument("--no-https", action="store_true",
+                    help="no aceptar HTTPS en el puerto del relay")
+    ap.add_argument("--no-public-cert", action="store_true",
+                    help="no pedir certificado público (Lancert/Let's Encrypt)")
+    ap.add_argument("--tls-cert", help="certificado TLS propio (PEM)")
+    ap.add_argument("--tls-key", help="clave privada TLS propia (PEM)")
+    ap.add_argument("--tls-host", help="nombre del certificado TLS propio")
     ap.add_argument("--discovery-port", type=int, default=DISCOVERY_PORT,
                     help="puerto UDP para que la app encuentre el relay")
     ap.add_argument("--no-discovery", action="store_true",
@@ -997,6 +1214,18 @@ def main() -> int:
               flush=True)
         print(f"App web: {web_dir if web_dir else 'no encontrada'}", flush=True)
         print(f"Token: {pc.token_file()}", flush=True)
+        public = [c for c in public_tls.list_certs() if c["ip"] == lan_ip()]
+        if public:
+            cert = max(public, key=lambda c: c["days"] if c["days"] is not None else 0)
+            print(f"Certificado público: {cert['host']} · {cert['days']} días",
+                  flush=True)
+        else:
+            print("Certificado público: no emitido", flush=True)
+        tls = pc.ensure_tls_files(lan_ip())
+        if tls:
+            print(f"HTTPS local: sí ({tls[1]})", flush=True)
+        else:
+            print("HTTPS local: no (falta el módulo «cryptography»)", flush=True)
         print(f"ATS en ejecución: {'sí' if pc.ats_running() else 'no'}", flush=True)
         live = tx.read_fields(tx.build_fields())
         if "error" in live:
@@ -1022,7 +1251,7 @@ def main() -> int:
         token = pc.load_or_create_token()
 
     try:
-        server = ThreadingHTTPServer((args.host, args.port), Handler)
+        server = RelayHTTPServer((args.host, args.port), Handler)
     except OSError as exc:
         print(f"ERROR: no se pudo abrir el puerto {args.port}: {exc}",
               file=sys.stderr, flush=True)
@@ -1033,23 +1262,85 @@ def main() -> int:
     server.token = token
     server.web_dir = web_dir
     port = server.server_address[1]
+    server.http_port = port
     server.discovery_port = None if args.no_discovery else args.discovery_port
+    ip = lan_ip()
     suffix = "?token=" + quote(token, safe="") if token else ""
+
+    # HTTPS en el mismo puerto: la cámara en vivo exige contexto seguro.
+    # 1) certificado indicado por argumentos, 2) público de Lancert/Let's
+    # Encrypt, 3) CA local (el celular tendría que instalarla una vez).
+    ca_cert = None
+    tls_host = None
+    https_port = None
+    cert_path = key_path = None
+    if not args.no_https:
+        if args.tls_cert and args.tls_key:
+            cert_path = Path(args.tls_cert)
+            key_path = Path(args.tls_key)
+            tls_host = args.tls_host or ""
+        elif not args.no_public_cert:
+            public = public_tls.ensure_public_cert(ip)
+            if public:
+                cert_path = Path(public["cert"])
+                key_path = Path(public["key"])
+                tls_host = public["host"]
+                print(f"Certificado público: {tls_host} "
+                      f"(Lancert/Let's Encrypt)", flush=True)
+            else:
+                print("Aviso: no se pudo obtener el certificado público; "
+                      "se usará el certificado local.", flush=True)
+        if cert_path is None:
+            tls = pc.ensure_tls_files(ip)
+            if not tls:
+                print("Aviso: falta el módulo «cryptography»; sin HTTPS no hay "
+                      "cámara en vivo (queda el escáner por foto).", flush=True)
+            else:
+                ca_cert = tls[0]
+                cert_path, key_path = tls[1], tls[2]
+                tls_host = ""
+        if cert_path is not None:
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            context.minimum_version = ssl.TLSVersion.TLSv1_2
+            try:
+                context.load_cert_chain(cert_path, key_path)
+            except (OSError, ssl.SSLError) as exc:
+                print(f"Aviso: no se pudo cargar el certificado HTTPS: {exc}",
+                      flush=True)
+            else:
+                server.ssl_context = context
+                https_port = port
+    server.https_port = https_port
+    server.ca_cert = ca_cert
+    server.tls_host = tls_host
+    if https_port and tls_host and not args.tls_cert and not args.no_public_cert:
+        threading.Thread(target=watch_public_cert, args=(server, ip, cert_path),
+                         name="ats-cert", daemon=True).start()
+
     discovery = None
     if not args.no_discovery:
         try:
-            discovery = start_discovery(args.discovery_port, port, bool(token))
+            discovery = start_discovery(args.discovery_port, port, bool(token),
+                                        https_port)
         except OSError as exc:
             print(f"Aviso: descubrimiento UDP no disponible en "
                   f"{args.discovery_port}: {exc}", flush=True)
     local_url = f"http://127.0.0.1:{port}/{suffix}"
-    lan_url = f"http://{lan_ip()}:{port}/{suffix}"
+    lan_url = f"http://{ip}:{port}/{suffix}"
+    magazine = (f"https://{tls_host or ip}:{https_port}/{suffix}"
+                if https_port else "")
     print(f"Relay ATS en {lan_url}", flush=True)
     print(f"Panel local: {local_url}", flush=True)
     print(f"QR grande: http://127.0.0.1:{port}/qr{suffix}", flush=True)
+    if https_port:
+        print(f"Cámara en vivo (HTTPS): {magazine}", flush=True)
+        if ca_cert:
+            print(f"Certificado para el celular: http://{ip}:{port}/ca", flush=True)
+        elif tls_host:
+            print(f"Certificado público: {tls_host}", flush=True)
     if not args.no_qr and (args.qr or getattr(sys.stdout, "isatty", lambda: False)()):
         print("\nEscanea este QR con el celular (misma WiFi):", flush=True)
-        if not print_qr(lan_url):
+        if not print_qr(magazine or lan_url):
             print("  (instala «qrcode» para ver el QR: pip install qrcode)", flush=True)
         print(flush=True)
     if discovery is not None:

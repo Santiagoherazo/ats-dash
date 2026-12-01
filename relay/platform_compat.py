@@ -676,6 +676,143 @@ def token_file() -> Path:
     return config_dir() / "token.txt"
 
 
+def tls_dir() -> Path:
+    return config_dir() / "tls"
+
+
+def ensure_tls_files(lan_ip: str) -> Optional[tuple[Path, Path, Path]]:
+    """Crea una CA local y un certificado para la IP de la LAN.
+
+    Devuelve ``(ca_cert, server_cert, server_key)``. La CA se instala una sola
+    vez en el celular; cuando cambia la IP sólo se regenera el certificado del
+    servidor y el móvil sigue confiando en la misma CA.
+    """
+    try:
+        import ipaddress
+        from datetime import datetime, timedelta, timezone
+        from cryptography import x509
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
+    except ImportError:
+        return None
+
+    base = tls_dir()
+    try:
+        base.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return None
+    ca_cert_path = base / "ca.crt"
+    ca_key_path = base / "ca.key"
+    cert_path = base / "server.crt"
+    key_path = base / "server.key"
+    now = datetime.now(timezone.utc)
+
+    def write_key(path: Path, key) -> None:
+        path.write_bytes(key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.TraditionalOpenSSL,
+            serialization.NoEncryption(),
+        ))
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
+
+    ca_key = ca_cert = None
+    if ca_cert_path.is_file() and ca_key_path.is_file():
+        try:
+            ca_key = serialization.load_pem_private_key(
+                ca_key_path.read_bytes(), password=None)
+            ca_cert = x509.load_pem_x509_certificate(ca_cert_path.read_bytes())
+        except (OSError, ValueError, TypeError):
+            ca_key = ca_cert = None
+
+    if ca_key is None or ca_cert is None:
+        ca_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        name = x509.Name([
+            x509.NameAttribute(NameOID.COMMON_NAME, "ATS Dash Local CA"),
+            x509.NameAttribute(NameOID.ORGANIZATION_NAME, "ATS Dash"),
+        ])
+        ca_cert = (
+            x509.CertificateBuilder()
+            .subject_name(name)
+            .issuer_name(name)
+            .public_key(ca_key.public_key())
+            .serial_number(x509.random_serial_number())
+            .not_valid_before(now - timedelta(days=1))
+            .not_valid_after(now + timedelta(days=3650))
+            .add_extension(x509.BasicConstraints(ca=True, path_length=None),
+                           critical=True)
+            .add_extension(x509.KeyUsage(
+                digital_signature=True, content_commitment=False,
+                key_encipherment=False, data_encipherment=False,
+                key_agreement=False, encipher_only=False, decipher_only=False,
+                key_cert_sign=True, crl_sign=True,
+            ), critical=True)
+            .add_extension(
+                x509.SubjectKeyIdentifier.from_public_key(ca_key.public_key()),
+                critical=False)
+            .sign(ca_key, hashes.SHA256())
+        )
+        write_key(ca_key_path, ca_key)
+        ca_cert_path.write_bytes(ca_cert.public_bytes(serialization.Encoding.PEM))
+
+    if cert_path.is_file() and key_path.is_file():
+        try:
+            old = x509.load_pem_x509_certificate(cert_path.read_bytes())
+            san = old.extensions.get_extension_for_class(
+                x509.SubjectAlternativeName).value
+            ips = {str(v) for v in san.get_values_for_type(x509.IPAddress)}
+            expiry = getattr(old, "not_valid_after_utc", None)
+            if expiry is None:
+                expiry = old.not_valid_after.replace(tzinfo=timezone.utc)
+            if lan_ip in ips and (expiry - now).days > 30:
+                return ca_cert_path, cert_path, key_path
+        except (OSError, ValueError, TypeError, x509.ExtensionNotFound):
+            pass
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, lan_ip)])
+    san = x509.SubjectAlternativeName([
+        x509.DNSName("localhost"),
+        x509.IPAddress(ipaddress.ip_address("127.0.0.1")),
+        x509.IPAddress(ipaddress.ip_address(lan_ip)),
+    ])
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(ca_cert.subject)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - timedelta(days=1))
+        .not_valid_after(now + timedelta(days=397))
+        .add_extension(san, critical=False)
+        .add_extension(x509.BasicConstraints(ca=False, path_length=None),
+                       critical=True)
+        .add_extension(x509.KeyUsage(
+            digital_signature=True, content_commitment=False,
+            key_encipherment=True, data_encipherment=False,
+            key_agreement=False, encipher_only=False, decipher_only=False,
+            key_cert_sign=False, crl_sign=False,
+        ), critical=True)
+        .add_extension(
+            x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]),
+            critical=False)
+        .add_extension(
+            x509.SubjectKeyIdentifier.from_public_key(key.public_key()),
+            critical=False)
+        .add_extension(
+            x509.AuthorityKeyIdentifier.from_issuer_public_key(
+                ca_key.public_key()),
+            critical=False)
+        .sign(ca_key, hashes.SHA256())
+    )
+    write_key(key_path, key)
+    cert_path.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    return ca_cert_path, cert_path, key_path
+
+
 def load_or_create_token() -> str:
     path = token_file()
     try:

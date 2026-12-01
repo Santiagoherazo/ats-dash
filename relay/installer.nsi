@@ -54,7 +54,7 @@ Section "Servidor ATS Dash" SecMain
   WriteRegStr HKLM "${UNINSTKEY}" "UninstallString" "$INSTDIR\Uninstall.exe"
   WriteRegStr HKLM "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKLM "${UNINSTKEY}" "Publisher" "Santi"
-  WriteRegStr HKLM "${UNINSTKEY}" "DisplayVersion" "1.1"
+  WriteRegStr HKLM "${UNINSTKEY}" "DisplayVersion" "1.4"
   WriteRegDWORD HKLM "${UNINSTKEY}" "NoModify" 1
   WriteRegDWORD HKLM "${UNINSTKEY}" "NoRepair" 1
 SectionEnd

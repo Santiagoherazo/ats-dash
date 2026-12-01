@@ -509,6 +509,19 @@ function parseQrPayload(text) {
 }
 
 function useQr(got) {
+  try { navigator.vibrate?.(60); } catch { /* sin vibración */ }
+  /* Si estamos en HTTP y el QR es HTTPS, saltamos a la página segura: allí la
+     cámara en vivo sí funciona (y el token viaja en la URL). */
+  let target = null;
+  try { target = new URL(got.url); } catch { /* URL rara */ }
+  if (target && target.protocol === 'https:' && !window.isSecureContext) {
+    stopScan();
+    scanDlg.close();
+    toast('✔ QR leído: abriendo el tablero seguro…');
+    const token = got.token ? '?token=' + encodeURIComponent(got.token) : '';
+    location.href = got.url.replace(/\/+$/, '') + '/' + token;
+    return;
+  }
   $('#in-url').value = got.url;
   if (got.token) $('#in-token').value = got.token;
   checkMixed();
@@ -522,29 +535,46 @@ function useQr(got) {
   $('#b-connect').click();
 }
 
-function qrFromPixels(data, w, h) {
+function qrFromPixels(data, w, h, both = false) {
   if (typeof window.jsQR !== 'function') return null;
-  const code = window.jsQR(data, w, h, { inversionAttempts: 'attemptBoth' });
-  return code && code.data ? code.data : null;
+  try {
+    const code = window.jsQR(data, w, h, { inversionAttempts: both ? 'attemptBoth' : 'dontInvert' });
+    return code && code.data ? code.data : null;
+  } catch { return null; }
 }
 
-function scanTick() {
+/* Decodifica como máximo ~12 veces por segundo, reutilizando el canvas y un
+   tamaño reducido: así el celular no se calienta y el QR se detecta rápido. */
+let scanCanvas = null, scanCtx = null, scanLast = 0, scanMiss = 0;
+function scanTick(now = 0) {
   if (!scanStream) return;
-  const v = $('#scan-video');
-  if (v.readyState >= 2 && v.videoWidth) {
-    const scale = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
-    const c = document.createElement('canvas');
-    c.width = Math.round(v.videoWidth * scale);
-    c.height = Math.round(v.videoHeight * scale);
-    const ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(v, 0, 0, c.width, c.height);
-    const img = ctx.getImageData(0, 0, c.width, c.height);
-    const text = qrFromPixels(img.data, c.width, c.height);
-    if (text) {
-      const got = parseQrPayload(text);
-      if (got) { useQr(got); return; }
-      scanMsg.className = 'test-out bad';
-      scanMsg.textContent = 'Ese QR no parece de ATS Dash. Usa el que muestra el servidor.';
+  if (now - scanLast >= 80) {
+    scanLast = now;
+    const v = $('#scan-video');
+    if (v.readyState >= 2 && v.videoWidth) {
+      const scale = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight));
+      const w = Math.round(v.videoWidth * scale);
+      const h = Math.round(v.videoHeight * scale);
+      if (!scanCanvas) {
+        scanCanvas = document.createElement('canvas');
+        scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
+      }
+      if (scanCanvas.width !== w || scanCanvas.height !== h) {
+        scanCanvas.width = w; scanCanvas.height = h;
+      }
+      scanCtx.drawImage(v, 0, 0, w, h);
+      const img = scanCtx.getImageData(0, 0, w, h);
+      // Las pantallas brillantes a veces invierten los tonos: alterna el modo.
+      const text = qrFromPixels(img.data, w, h, scanMiss > 0 && scanMiss % 4 === 0);
+      if (text) {
+        const got = parseQrPayload(text);
+        if (got) { scanMiss = 0; useQr(got); return; }
+        scanMiss = 0;
+        scanMsg.className = 'test-out bad';
+        scanMsg.textContent = 'Ese QR no parece de ATS Dash. Usa el que muestra el servidor.';
+      } else {
+        scanMiss += 1;
+      }
     }
   }
   scanRAF = requestAnimationFrame(scanTick);
@@ -554,6 +584,7 @@ function stopScan() {
   cancelAnimationFrame(scanRAF); scanRAF = 0;
   if (scanStream) { scanStream.getTracks().forEach((t) => t.stop()); scanStream = null; }
   const v = $('#scan-video'); if (v) v.srcObject = null;
+  scanCanvas = null; scanCtx = null; scanLast = 0; scanMiss = 0;
 }
 
 async function loadPhoto(file) {
@@ -604,16 +635,31 @@ $('#b-scan').addEventListener('click', async () => {
   scanImg.hidden = true; $('#scan-live').hidden = true; $('#scan-shot').hidden = false;
   scanMsg.className = 'test-out'; scanMsg.textContent = 'Apunta la cámara al QR que muestra el servidor en el PC.';
   if (!scanDlg.open) scanDlg.showModal();
-  /* La cámara en vivo exige HTTPS o localhost; por HTTP usamos foto. */
-  if (!(window.isSecureContext && navigator.mediaDevices?.getUserMedia)) return;
+  /* La cámara en vivo exige HTTPS o localhost; por HTTP sólo queda la foto. */
+  if (!(window.isSecureContext && navigator.mediaDevices?.getUserMedia)) {
+    scanMsg.className = 'test-out bad';
+    scanMsg.textContent = location.protocol === 'https:' || location.hostname === 'localhost'
+      ? 'Este navegador no permite la cámara aquí. Usa «Tomar foto del QR».'
+      : 'La cámara en vivo necesita la conexión segura (HTTPS). Abre el QR del servidor e instala el certificado; mientras tanto puedes usar «Tomar foto del QR».';
+    return;
+  }
   try {
-    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    stopScan();
+    scanStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    });
     $('#scan-video').srcObject = scanStream;
     $('#scan-live').hidden = false; $('#scan-shot').hidden = true;
     await $('#scan-video').play().catch(() => {});
+    scanMsg.className = 'test-out';
+    scanMsg.textContent = 'Buscando el QR… apunta la cámara al que muestra el servidor en el PC.';
     scanTick();
-  } catch {
-    scanMsg.textContent = 'No pude abrir la cámara. Usa «Tomar foto del QR».';
+  } catch (e) {
+    scanMsg.className = 'test-out bad';
+    scanMsg.textContent = e?.name === 'NotAllowedError'
+      ? 'Permiso de cámara denegado. Actívalo en el navegador o usa «Tomar foto del QR».'
+      : 'No pude abrir la cámara. Usa «Tomar foto del QR».';
   }
 });
 $('#scan-shot').addEventListener('click', () => scanFile.click());

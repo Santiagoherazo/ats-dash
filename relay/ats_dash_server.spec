@@ -13,6 +13,9 @@ datas = [
 plugin = ROOT / "scs-telemetry.dll"
 if plugin.is_file():
     datas.append((str(plugin), "."))
+lancert = ROOT / "lancert.exe"
+if lancert.is_file():
+    datas.append((str(lancert), "."))
 
 a = Analysis(
     [str(ROOT / "ats_dash_server.py")],
