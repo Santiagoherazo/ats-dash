@@ -59,8 +59,8 @@ ACTIONS = {
 DEFAULT_KEYS = {
     "light": "l",
     "hblight": "k",
-    "lblinker": "bracketleft",
-    "rblinker": "bracketright",
+    "lblinker": "lbracket",
+    "rblinker": "rbracket",
     "flasher4way": "f",
     "beacon": "o",
     "wipers": "p",
@@ -85,7 +85,7 @@ def parse_controls(path: Path | None = None) -> Dict[str, str]:
     path = Path(path) if path else pc.default_controls_path()
     found: Dict[str, str] = {}
     if not path.exists():
-        return dict(DEFAULT_KEYS)
+        return {key: pc.normalize_key(value) for key, value in DEFAULT_KEYS.items()}
     pattern = re.compile(r'config_lines\[\d+\]:\s*"mix\s+(\w+)\s+`(.*)`"')
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         match = pattern.match(line.strip())
@@ -95,7 +95,7 @@ def parse_controls(path: Path | None = None) -> Dict[str, str]:
         keys = re.findall(r"keyboard\.([A-Za-z0-9]+)\?0", expr)
         if keys:
             found[match.group(1)] = pc.normalize_key(keys[0])
-    result = dict(DEFAULT_KEYS)
+    result = {key: pc.normalize_key(value) for key, value in DEFAULT_KEYS.items()}
     result.update(found)
     return result
 

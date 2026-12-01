@@ -66,6 +66,8 @@ ats-dash-server.exe --help
 
 ## Notas
 
+- El ejecutable no está firmado. Si Windows SmartScreen muestra "Windows
+  protegió tu PC", pulsa **Más información → Ejecutar de todas formas**.
 - El plugin debe estar en `bin\win_x64\plugins\scs-telemetry.dll`. El juego
   carga plugins al arrancar: ciérralo y vuelve a abrirlo después de instalarlo.
 - Si ATS está en pantalla completa exclusiva, los botones pueden no recibir las

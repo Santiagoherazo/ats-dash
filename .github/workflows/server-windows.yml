@@ -48,14 +48,24 @@ jobs:
         shell: pwsh
         run: |
           $out = "dist/ATS-Dash-Server"
-          Copy-Item run_server.bat, install_plugin.bat, abrir_firewall.bat, README_WINDOWS.md $out
+          Copy-Item run_server.bat, install_plugin.bat, abrir_firewall.bat, README_WINDOWS.md, THIRD_PARTY_NOTICES.txt $out
           Copy-Item scs-telemetry.dll $out
           Compress-Archive -Path "$out/*" -DestinationPath "ATS-Dash-Server-Windows.zip" -Force
           Get-ChildItem $out | Select-Object Name, Length
+
+      - name: Instalador NSIS
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          $env:PATH = "C:\Program Files (x86)\NSIS;$env:PATH"
+          makensis /V3 installer.nsi
+          Get-Item ATS-Dash-Server-Setup.exe | Select-Object Name, Length
 
       - name: Subir paquete
         uses: actions/upload-artifact@v4
         with:
           name: ats-dash-server-windows
-          path: relay/ATS-Dash-Server-Windows.zip
+          path: |
+            relay/ATS-Dash-Server-Windows.zip
+            relay/ATS-Dash-Server-Setup.exe
           if-no-files-found: error
