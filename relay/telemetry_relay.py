@@ -998,6 +998,20 @@ def main() -> int:
         print(f"App web: {web_dir if web_dir else 'no encontrada'}", flush=True)
         print(f"Token: {pc.token_file()}", flush=True)
         print(f"ATS en ejecución: {'sí' if pc.ats_running() else 'no'}", flush=True)
+        live = tx.read_fields(tx.build_fields())
+        if "error" in live:
+            print(f"Telemetría en vivo: no ({live['error']})", flush=True)
+        else:
+            speed = float(live.get("truck_f.speed") or 0) * 3.6
+            rpm = float(live.get("truck_f.engineRpm") or 0)
+            active = bool(live.get("sdkActive"))
+            print(f"Telemetría en vivo: {'sí' if active else 'no'} · "
+                  f"{speed:.0f} km/h · {rpm:.0f} rpm · "
+                  f"marcha {live.get('truck_i.gear', 0)}", flush=True)
+            if not active:
+                print("  El plugin está instalado pero ATS aún no escribe. "
+                      "Abre ATS (y reinícialo si acabas de instalar el DLL).",
+                      flush=True)
         return 0
 
     if args.no_token:

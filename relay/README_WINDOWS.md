@@ -20,6 +20,31 @@ app de escritorio Electron: este es el programa que habla con ATS.
 - Lector de QR dentro de la app (Ajustes → **📷 Escanear QR del servidor**):
   abre la cámara o toma una foto del QR y rellena URL y token solo.
 
+## Cómo obtiene la telemetría
+
+ATS ya trae el SDK de telemetría incorporado: **no hay que instalar ningún mod
+ni activar nada en el juego**. La cadena es:
+
+1. ATS carga `scs-telemetry.dll` desde `bin\win_x64\plugins\` al arrancar.
+2. El plugin escribe el estado del camión (velocidad, RPM, marcha, luces,
+   combustible, remolque…) en una memoria compartida de Windows llamada
+   `Local\SCSTelemetry` (32 KB).
+3. El servidor lee esa memoria y la convierte en JSON para la app.
+
+El servidor sólo lee: no toca el guardado ni los archivos del juego. El orden
+de arranque da igual. Si el DLL no está instalado, o instalaste el DLL con ATS
+abierto, la app muestra «SIN TELEMETRÍA» hasta que reinicies el juego.
+
+Para comprobarlo en el PC:
+
+```
+ats-dash-server.exe --check
+```
+
+Debe mostrar `Plugin instalado: sí`, `ATS en ejecución: sí` y
+`Telemetría en vivo: sí · … km/h · … rpm`. Si dice `no`, abre ATS y vuelve a
+ejecutar el comando.
+
 ## Instalación (una sola vez)
 
 ### Opción A: instalador
