@@ -13,9 +13,11 @@ relay sigue funcionando en Linux sin dependencias extra.
 from __future__ import annotations
 
 import ctypes
+import json
 import mmap
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -131,12 +133,12 @@ READER = SharedTelemetry()
 LINUX_KEYS = {
     "lbracket": "bracketleft",
     "rbracket": "bracketright",
-    "lshift": "shift",
-    "rshift": "shift",
-    "lctrl": "ctrl",
-    "rctrl": "ctrl",
-    "lalt": "alt",
-    "ralt": "alt",
+    "lshift": "Shift_L",
+    "rshift": "Shift_R",
+    "lctrl": "Control_L",
+    "rctrl": "Control_R",
+    "lalt": "Alt_L",
+    "ralt": "Alt_R",
     "lcmd": "super",
     "rcmd": "super",
     "larrow": "Left",
@@ -177,14 +179,22 @@ LINUX_KEYS = {
 for _i in range(10):
     LINUX_KEYS[f"num{_i}"] = f"KP_{_i}"
     LINUX_KEYS[f"key{_i}"] = str(_i)
+# X11 distingue mayúsculas en los nombres de keysym: «f13» no existe, «F13» sí.
+for _i in range(1, 25):
+    LINUX_KEYS[f"f{_i}"] = f"F{_i}"
+X11_KEYSYMS = set(LINUX_KEYS.values())
 
 
 def normalize_key(name: str) -> str:
     """Nombre de tecla listo para el backend de la plataforma."""
-    name = (name or "").strip().lower()
+    raw = (name or "").strip()
     if IS_WINDOWS:
-        return name
-    return LINUX_KEYS.get(name, name)
+        return raw.lower()
+    # parse_controls ya devuelve keysyms canónicos (Alt_R, Shift_R…); hay que
+    # respetarlos tal cual porque X11 distingue mayúsculas.
+    if raw in X11_KEYSYMS:
+        return raw
+    return LINUX_KEYS.get(raw.lower(), raw.lower())
 
 
 # Virtual-Key codes de Windows.
@@ -205,6 +215,8 @@ WIN_VK = {
     "numenter": 0x0D, "numplus": 0x6B, "numminus": 0x6D,
     "nummultiply": 0x6A, "numslash": 0x6F, "numperiod": 0x6E,
 }
+for _i in range(1, 25):
+    WIN_VK[f"f{_i}"] = 0x6F + _i  # VK_F1 = 0x70 … VK_F24 = 0x87
 for _i in range(10):
     WIN_VK[f"num{_i}"] = 0x60 + _i
     WIN_VK[f"key{_i}"] = 0x30 + _i
@@ -345,9 +357,54 @@ def _send_vk_chord(vk: int, up: bool = False) -> bool:
     return _user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(_INPUT)) == 1
 
 
+def _hypr_focus() -> Optional[bool]:
+    """Enfoca ATS en Hyprland. ``None`` si no hay Hyprland a mano."""
+    if not shutil.which("hyprctl"):
+        return None
+    env = os.environ.copy()
+    env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    if not env.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        base = Path(env["XDG_RUNTIME_DIR"]) / "hypr"
+        try:
+            env["HYPRLAND_INSTANCE_SIGNATURE"] = sorted(base.iterdir())[-1].name
+        except (OSError, IndexError):
+            return None
+    try:
+        out = subprocess.check_output(["hyprctl", "-j", "clients"], env=env,
+                                      stderr=subprocess.DEVNULL, text=True,
+                                      timeout=3)
+        clients = json.loads(out)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+    for client in clients:
+        title = (client.get("title") or "").casefold()
+        cls = (client.get("class") or "").casefold()
+        if "american truck simulator" not in title and cls != "amtrucks":
+            continue
+        address = client.get("address")
+        if not address:
+            continue
+        # Hyprland 0.56 interpreta «hyprctl dispatch» como Lua y falla con la
+        # sintaxis de siempre; exec_cmd ejecuta el comando de verdad.
+        subprocess.run(
+            ["hyprctl", "eval",
+             f'hl.exec_cmd("focuswindow address:{address}")'],
+            env=env, stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, check=False,
+        )
+        # El cambio de ventana ocurre en el compositor; sin esta pausa la
+        # primera tecla se iba a la ventana anterior y el botón «no hacía nada».
+        time.sleep(0.12)
+        return True
+    return False
+
+
 def focus_ats() -> bool:
-    """Enfoca la ventana de ATS. xdotool en Linux; Win32 en Windows."""
+    """Enfoca la ventana de ATS. Hyprland/xdotool en Linux; Win32 en Windows."""
     if not IS_WINDOWS:
+        hypr = _hypr_focus()
+        if hypr is not None:
+            return hypr
         try:
             ids = subprocess.check_output(
                 ["xdotool", "search", "--onlyvisible", "--name",
@@ -365,6 +422,7 @@ def focus_ats() -> bool:
                            stderr=subprocess.DEVNULL, check=False)
             subprocess.run(["xdotool", "windowfocus", "--sync", ids[0]],
                            stderr=subprocess.DEVNULL, check=False)
+            time.sleep(0.08)
             return True
         except (OSError, subprocess.CalledProcessError):
             return False
@@ -458,6 +516,49 @@ def key_up(key: str) -> bool:
             return False
     vk = _vk_for(key)
     return bool(vk) and (_send_vk(vk, up=True) or _send_vk_chord(vk, up=True))
+
+
+def send_combo(keys: list[str], seconds: float = 0.05) -> bool:
+    """Pulsa una tecla o combinación completa (modificadores incluidos).
+
+    ``seconds`` es lo que queda abajo la tecla: 0.05 s para un toque normal y
+    0.35 s para los mandos de pulsación mantenida (ventanas, claxon...).
+    """
+    names = [normalize_key(key) for key in keys if key]
+    if not names:
+        return False
+    if not IS_WINDOWS:
+        try:
+            if len(names) == 1 and seconds <= 0.08:
+                subprocess.run(
+                    ["xdotool", "key", "--clearmodifiers", names[0]],
+                    stderr=subprocess.DEVNULL, check=True,
+                )
+                return True
+            subprocess.run(["xdotool", "keydown", *names],
+                           stderr=subprocess.DEVNULL, check=True)
+            time.sleep(max(0.04, seconds))
+            subprocess.run(["xdotool", "keyup", *reversed(names)],
+                           stderr=subprocess.DEVNULL, check=False)
+            return True
+        except (OSError, subprocess.CalledProcessError):
+            return False
+    vks = [_vk_for(name) for name in names]
+    if any(vk is None for vk in vks):
+        return False
+    pressed: list[int] = []
+    ok = True
+    for vk in vks:
+        if _send_vk(vk) or _send_vk_chord(vk):
+            pressed.append(vk)
+        else:
+            ok = False
+            break
+    time.sleep(max(0.04, seconds))
+    for vk in reversed(pressed):
+        if not (_send_vk(vk, up=True) or _send_vk_chord(vk, up=True)):
+            ok = False
+    return ok
 
 
 def ats_running() -> bool:

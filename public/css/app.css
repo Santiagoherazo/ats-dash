@@ -172,6 +172,7 @@ input:focus,select:focus{outline:2px solid #2d6cdf;outline-offset:0}
 .btn{flex:1;min-width:130px;background:#1a222d;border:1px solid #2c3847;border-radius:10px;padding:11px 12px;font-weight:600;font-size:14px}
 .btn.primary{background:linear-gradient(180deg,#2f7be8,#1f5fc4);border-color:#4a8cf0;color:#fff}
 .btn.ghost{background:transparent;color:#98a7b8}
+.btn.danger{color:#ff9b8a;border-color:#5a2b2b}
 .btn:active{transform:scale(.98)}
 .warn{margin:0;color:#ffd98a;background:#241a06;border:1px solid #6b4d10;border-radius:10px;padding:8px 10px;font-size:12.5px}
 .test-out{margin:0;font-size:13px;min-height:1.2em;color:#aab6c5}.test-out.ok{color:var(--green)}.test-out.bad{color:#ff8f86}
@@ -229,6 +230,34 @@ input:focus,select:focus{outline:2px solid #2d6cdf;outline-offset:0}
   .scene-wrap .seg button{padding:3px 8px;font-size:10px}
 }
 @media (max-height:480px) and (min-aspect-ratio:11/10){ .scene-wrap .job-chip{display:none} }
+
+/* ───── todos los mandos ───── */
+.ctl.more{grid-column:1/-1;flex-direction:row;gap:8px;min-height:0;padding:10px;background:linear-gradient(180deg,#1d2633,#10151c);border-style:dashed;color:#9fb0c3}
+.ctl.more .cap{color:#8fc2ff}
+.ctl.more .lbl{font-size:12px;letter-spacing:.14em}
+#dlg-ctl{width:min(720px,96vw)}
+#dlg-ctl .groups{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:thin}
+.gchip{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;background:#101620;border:1px solid #243040;border-radius:999px;padding:7px 12px;color:#9aa8b6;font:600 12px "Barlow Condensed",system-ui;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.gchip .ico{width:16px;height:16px}
+.gchip.on{background:#1f2a38;border-color:#3a4a5f;color:#fff}
+#dlg-ctl .acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:7px;max-height:52dvh;overflow:auto}
+.act{--c:var(--green);position:relative;min-height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:12px 4px 5px;border-radius:12px;border:1px solid #2a3340;background:linear-gradient(180deg,#252d38,#141920);color:#b4c0ce;box-shadow:0 2px 0 #07090c,inset 0 1px 0 rgba(255,255,255,.08);touch-action:manipulation}
+.act.green{--c:var(--green)}.act.red{--c:var(--red)}.act.amber{--c:var(--amber)}.act.blue{--c:var(--blue)}
+.act .led{position:absolute;top:5px;left:50%;width:18px;height:3px;margin-left:-9px;border-radius:2px;background:#1b2129}
+.act .cap{width:24px;height:24px;display:grid;place-items:center}
+.act .cap .ico{width:22px;height:22px}
+.act .lbl{font:600 10px/1.05 "Barlow Condensed",system-ui;letter-spacing:.06em;text-transform:uppercase;color:#93a2b3;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.act .key{font:600 9.5px/1 ui-monospace,monospace;letter-spacing:.02em;color:#7b8ea3;text-transform:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act.on{background:linear-gradient(180deg,#171c24,#1d242e);border-color:color-mix(in srgb,var(--c) 45%,#2a3340)}
+.act.on .led{background:var(--c);box-shadow:0 0 6px var(--c),0 0 14px var(--c)}
+.act.on .cap{color:var(--c)}
+.act.on .lbl{color:#e2ebf5}
+.act.down{transform:translateY(2px)}
+.act.nokey{opacity:.62;border-style:dashed}
+.act.nokey .key{color:#c98b5a}
+.act.nokey .led{background:#2a2118}
+#ctl-bind:disabled{opacity:.45}
+#ctl-msg.bad{color:#ff9b8a}
 
 /* ───── editor de pintura ───── */
 #b-paint{font-size:17px;line-height:1}

@@ -17,6 +17,7 @@ import json
 import struct
 from datetime import datetime, timezone
 
+import actions_catalog as catalog
 import platform_compat as pc
 
 SHM_PATH = pc.SHM_PATH
@@ -255,19 +256,8 @@ def build_fields():
 
 
 ACTIONS = [
-    {"id": "light", "label": "Luces", "state": "truck_b.lightsBeamLow"},
-    {"id": "hblight", "label": "Alta", "state": "truck_b.lightsBeamHigh"},
-    {"id": "lblinker", "label": "Direccional izq.", "state": "truck_b.blinkerLeftActive"},
-    {"id": "rblinker", "label": "Direccional der.", "state": "truck_b.blinkerRightActive"},
-    {"id": "flasher4way", "label": "Emergencia", "state": "truck_b.lightsHazard"},
-    {"id": "beacon", "label": "Baliza", "state": "truck_b.lightsBeacon"},
-    {"id": "wipers", "label": "Limpiaparabrisas", "state": "truck_b.wipers"},
-    {"id": "parkingbrake", "label": "Freno de mano", "state": "truck_b.parkBrake"},
-    {"id": "engine", "label": "Motor", "state": "truck_b.engineEnabled"},
-    {"id": "attach", "label": "Acoplar remolque", "state": None},
-    {"id": "horn", "label": "Claxon", "state": None},
-    {"id": "airhorn", "label": "Aire", "state": None},
-    {"id": "lighthorn", "label": "Luces+claxon", "state": None},
+    {"id": action["id"], "label": action["label"], "state": action["state"]}
+    for action in catalog.ACTIONS
 ]
 
 

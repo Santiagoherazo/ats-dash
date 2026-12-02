@@ -1,8 +1,8 @@
-import { Relay, RelayError, cleanUrl, mixedContentProblem } from './api.js';
-import './paint.js';
-import { createGauge } from './gauges.js';
-import { icon } from './icons.js';
-import { SCENE_SVG } from './scene.js';
+import { Relay, RelayError, cleanUrl, mixedContentProblem } from './api.js?v=11';
+import './paint.js?v=11';
+import { createGauge } from './gauges.js?v=11';
+import { icon } from './icons.js?v=11';
+import { SCENE_SVG } from './scene.js?v=11';
 
 /* ───────────── utilidades y ajustes ───────────── */
 const $ = (s, r = document) => r.querySelector(s);
@@ -150,7 +150,232 @@ const ctlEl = {};
     ctlEl[c.id] = b;
     wireControl(b, c);
   }
+  // Último hueco de la rejilla: abre el panel con todos los mandos del juego.
+  const more = document.createElement('button');
+  more.type = 'button';
+  more.id = 'b-ctl';
+  more.className = 'ctl more';
+  more.title = 'Todos los mandos del camión';
+  more.innerHTML = `<span class="cap">${icon('grid')}</span><span class="lbl">Todos</span>`;
+  host.appendChild(more);
 }
+
+/* ───────────── todos los mandos ───────────── */
+const ctlDlg = $('#dlg-ctl');
+const ctlGrid = $('#ctl-grid');
+const ctlGroups = $('#ctl-groups');
+const ctlMsgEl = $('#ctl-msg');
+let cat = null;            // catálogo del relay: grupos + acciones con tecla
+let catGroup = 'lights';
+const optAct = new Map();  // id de acción → {v, until}
+const TOGGLE_ACT = new Set(['hblight', 'beacon', 'flasher4way', 'lblinker', 'rblinker',
+  'wipers', 'engine', 'parkingbrake', 'cruiectrl', 'diflock', 'liftaxle']);
+const actLabel = new Map(CONTROLS.map((c) => [c.id, c.label]));
+
+function ctlMsg(text, bad = false) {
+  ctlMsgEl.textContent = text;
+  ctlMsgEl.classList.toggle('bad', bad);
+}
+function setOptAct(id, v) { optAct.set(id, { v, until: performance.now() + OPT_MS }); }
+function actOn(s, id) {
+  const o = optAct.get(id);
+  if (o && o.until > performance.now()) return o.v;
+  return !!(s && s.actions && s.actions[id]);
+}
+const KEY_LABELS = {
+  Alt_L: 'ALT IZQ', Alt_R: 'ALT DER', Shift_L: 'MAYÚS IZQ', Shift_R: 'MAYÚS DER',
+  Control_L: 'CTRL IZQ', Control_R: 'CTRL DER', super: 'SUPER',
+  space: 'ESPACIO', Return: 'ENTER', Escape: 'ESC', Pause: 'PAUSA',
+  Tab: 'TAB', BackSpace: 'BORRAR', Caps_Lock: 'BLOQ MAYÚS',
+  Left: '←', Right: '→', Up: '↑', Down: '↓',
+  bracketleft: '[', bracketright: ']', semicolon: ';', apostrophe: "'",
+  comma: ',', period: '.', slash: '/', backslash: '\\', minus: '−', equal: '=',
+  grave: '`', Delete: 'SUPR', Insert: 'INS', Home: 'INICIO', End: 'FIN',
+  Prior: 'RE PÁG', Next: 'AV PÁG',
+};
+function keyLabel(k) {
+  if (!k) return '';
+  return k.split('+').map((p) => KEY_LABELS[p] || p.toUpperCase()).join(' + ');
+}
+
+function renderGroups() {
+  ctlGroups.innerHTML = '';
+  if (!cat) return;
+  for (const g of cat.groups) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.group = g.id;
+    b.className = 'gchip' + (g.id === catGroup ? ' on' : '');
+    b.innerHTML = `${icon(g.icon)}<span>${g.label}</span>`;
+    b.addEventListener('click', () => { catGroup = g.id; renderGroups(); renderGrid(); });
+    ctlGroups.appendChild(b);
+  }
+}
+
+function renderGrid() {
+  ctlGrid.innerHTML = '';
+  if (!cat) return;
+  const list = cat.actions.filter((a) => a.group === catGroup);
+  for (const a of list) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.action = a.id;
+    b.className = `act k-${a.kind} ${a.color || 'green'}` + (a.hold ? ' hold' : '') + (a.ready ? '' : ' nokey');
+    b.title = a.title + (a.key ? ` · ${keyLabel(a.key)}` : a.ready ? ' · por el relay' : ' · sin tecla');
+    b.innerHTML = `<span class="led"></span><span class="cap">${icon(a.icon)}</span>`
+      + `<span class="lbl">${a.label}</span><span class="key">${a.ready ? (a.key ? keyLabel(a.key) : 'relay') : 'sin tecla'}</span>`;
+    if (a.hold) wireHold(b, a);
+    else b.addEventListener('click', () => pressCtl(a));
+    ctlGrid.appendChild(b);
+  }
+  if (last) paintCtl(view(last));
+}
+
+function wireHold(b, a) {
+  let held = false;
+  let timer = 0;
+  const stop = () => { held = false; clearTimeout(timer); b.classList.remove('down'); };
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (held) return;
+    if (!a.ready) { ctlMsg(`${a.label}: sin tecla. Cierra ATS y usa «Asignar teclas».`, true); return; }
+    held = true; b.classList.add('down'); buzz(18); audio();
+    timer = setTimeout(stop, 6000);   // nunca dejar la tecla pegada
+    (async () => { while (held) await sendAct(a); })();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => b.addEventListener(ev, stop));
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+let actQueue = Promise.resolve();
+
+function sendAct(a) {
+  // Un solo POST a la vez: el relay escribe teclas y dos mandos a la vez
+  // podrían pisarse (por ejemplo, una ventana y el freno de mano).
+  actQueue = actQueue.then(() => doSendAct(a)).catch(() => {});
+  return actQueue;
+}
+
+async function doSendAct(a) {
+  const s = view(last) || {};
+  const extra = {};
+  if (a.id === 'light') {
+    const m = lightModeOf(s);
+    const next = m === 'off' ? 'parking' : m === 'parking' ? 'low' : 'off';
+    setOpt('lights', next);
+    extra.mode = next;
+  } else if (a.id === 'lightoff') setOpt('lights', 'off');
+  else if (a.id === 'lightpark') setOpt('lights', 'parking');
+  else if (a.id === 'lighton') setOpt('lights', 'low');
+  else if (TOGGLE_ACT.has(a.id)) setOptAct(a.id, !actOn(s, a.id));
+  try {
+    const data = await src.press(a.id, extra);
+    if (data.mode) setOpt('lights', data.mode);
+    pokePoll();
+    return data;
+  } catch (e) {
+    optAct.delete(a.id);
+    ctlMsg(`${a.label}: ${e instanceof RelayError ? e.message : 'no se pudo enviar'}`, true);
+    pokePoll();
+  }
+}
+
+function pressCtl(a) {
+  buzz(); audio();
+  if (!a.ready) {
+    ctlMsg(`${a.label}: sin tecla todavía. Cierra ATS y pulsa «Asignar teclas».`, true);
+    return;
+  }
+  ctlMsg('');
+  sendAct(a);
+}
+
+function paintCtl(s) {
+  if (!cat || !ctlDlg.open || !s) return;
+  for (const b of ctlGrid.querySelectorAll('.act')) {
+    const a = cat.actions.find((x) => x.id === b.dataset.action);
+    if (!a) continue;
+    b.classList.toggle('on', actOn(s, a.id));
+  }
+}
+
+async function openCtl(keepMsg = false) {
+  if (keepMsg !== true) ctlMsg('');
+  if (!src) { ctlDlg.showModal(); ctlMsg('Sin conexión: configura el relay en Ajustes.', true); return; }
+  if (!ctlDlg.open) ctlDlg.showModal();
+  if (!cat) ctlGrid.innerHTML = '<p class="foot">Leyendo los mandos del relay…</p>';
+  try {
+    // Se refresca al abrir: si se asignaron teclas desde otro dispositivo, la
+    // rejilla no se queda con el catálogo viejo.
+    cat = await src.actions();
+    for (const a of cat.actions) actLabel.set(a.id, a.label);
+    if (cat.ats_running) {
+      ctlMsg('ATS está abierto: puedes usar los mandos ya asignados. Para asignar teclas nuevas, ciérralo primero.');
+    }
+  } catch (e) {
+    if (!cat) { ctlMsg(`No se pudo leer el catálogo: ${e.message}`, true); return; }
+    ctlMsg(`No se pudo actualizar: ${e.message}`, true);
+  }
+  renderGroups();
+  renderGrid();
+  $('#ctl-bind').disabled = !!cat.ats_running;
+  if (last) paintCtl(view(last));
+}
+
+async function assignKeys() {
+  if (!src) return;
+  $('#ctl-bind').disabled = true;
+  try {
+    const plan = await src.bindPlan();
+    if (plan.ats_running) {
+      ctlMsg('Cierra American Truck Simulator antes de asignar teclas: el juego reescribe sus controles al salir.', true);
+      return;
+    }
+    if (!plan.assigned.length) {
+      const left = (plan.unbound || []).length;
+      ctlMsg(left
+        ? `No quedan teclas simples libres: ${left} mandos siguen sin tecla.`
+        : 'Todos los mandos que se pueden asignar ya tienen tecla.');
+      return;
+    }
+    const simple = plan.assigned.filter((a) => !a.combo);
+    const combo = plan.assigned.filter((a) => a.combo);
+    const detail = [
+      simple.length ? `${simple.length} con teclas libres (${simple.slice(0, 4).map((a) => keyLabel(a.key)).join(', ')}…)` : '',
+      combo.length ? `${combo.length} con Alt derecho + tecla` : '',
+    ].filter(Boolean).join(' y ');
+    const left = (plan.unbound || []).length;
+    const ok = window.confirm(
+      `Se van a escribir ${plan.assigned.length} teclas en controls_*.sii (${detail}).`
+      + (left ? `\n\nQuedarán ${left} mandos sin tecla: no quedan teclas simples libres.` : '')
+      + `\n\nSe guarda una copia del archivo antes de tocarlo. ¿Continuar?`);
+    if (!ok) return;
+    const res = await src.bind();
+    ctlMsg(`Listo: ${res.changed} teclas asignadas. Copia guardada en ${res.backup || 'la carpeta del perfil'}.`);
+    cat = null;
+    await openCtl(true);
+  } catch (e) {
+    ctlMsg(e instanceof RelayError ? e.message : `No se pudo asignar: ${e.message}`, true);
+  } finally {
+    $('#ctl-bind').disabled = !!(cat && cat.ats_running);
+  }
+}
+
+$('#b-ctl')?.addEventListener('click', openCtl);
+$('#ctl-close').addEventListener('click', () => ctlDlg.close());
+$('#ctl-refresh').addEventListener('click', async () => {
+  if (!src) { ctlMsg('Sin conexión con el relay.', true); return; }
+  ctlMsg('Actualizando…');
+  try { cat = await src.actions(); } catch (e) { ctlMsg(e.message, true); return; }
+  for (const a of cat.actions) actLabel.set(a.id, a.label);
+  renderGroups(); renderGrid();
+  $('#ctl-bind').disabled = !!cat.ats_running;
+  ctlMsg(cat.ats_running
+    ? 'ATS está abierto: cierra el juego para asignar teclas nuevas.'
+    : 'Catálogo actualizado.');
+});
+$('#ctl-bind').addEventListener('click', assignKeys);
+ctlDlg.addEventListener('click', (e) => { if (e.target === ctlDlg) ctlDlg.close(); });
 
 /* ───────────── escena ───────────── */
 $('#scene-host').innerHTML = SCENE_SVG;
@@ -206,20 +431,32 @@ const opt = new Map();    // key → {v, until}
 const OPT_MS = 1800;
 
 function setOpt(key, v) { opt.set(key, { v, until: performance.now() + OPT_MS }); }
+function lightModeOf(s) {
+  return s.high ? 'high' : s.low ? 'low' : s.parking ? 'parking' : 'off';
+}
 function view(s) {
   if (!s) return s;
   const e = { ...s };
   const now = performance.now();
   for (const [k, o] of opt) {
     if (o.until < now) { opt.delete(k); continue; }
-    if (k === 'lights') { e.low = o.v; e.parking = o.v; if (!o.v) e.high = false; } else e[k] = o.v;
+    if (k === 'lights') {
+      // Acepta tanto on/off (botón viejo) como un modo: off, parking, low.
+      const mode = typeof o.v === 'string' ? o.v : (o.v ? 'low' : 'off');
+      e.low = mode === 'low' || mode === 'high';
+      e.parking = mode !== 'off';
+      e.high = mode === 'high';
+    } else e[k] = o.v;
   }
   return e;
 }
 function reconcile(s) {
   for (const [k, o] of opt) {
-    const cur = k === 'lights' ? s.low : s[k];
+    const cur = k === 'lights' ? lightModeOf(s) : s[k];
     if (cur === o.v) opt.delete(k);
+  }
+  for (const [id, o] of optAct) {
+    if (o.until < performance.now() || (s.actions && s.actions[id]) === o.v) optAct.delete(id);
   }
 }
 
@@ -235,13 +472,19 @@ function send(action, extra) {
   });
   return queue;
 }
-const labelOf = (a) => (CONTROLS.find((c) => c.id === a) || { label: a }).label;
+const labelOf = (a) => actLabel.get(a) || (CONTROLS.find((c) => c.id === a) || { label: a }).label;
 const optKeysFor = (a) => ({ light: ['lights'], hblight: ['high'], lblinker: ['left', 'right'], rblinker: ['left', 'right'], flasher4way: ['hazard'], beacon: ['beacon'], wipers: ['wipers'], parkingbrake: ['parkBrake'], engine: ['engine'] }[a] || []);
 
 function toggle(action) {
   const s = view(last) || {};
   switch (action) {
-    case 'light': { const v = !(s.low); setOpt('lights', v); return send('light', { on: v }); }
+    case 'light': {
+      // ATS cicla apagado → posición → bajas → apagado con la misma tecla.
+      const m = lightModeOf(s);
+      const next = m === 'off' ? 'parking' : m === 'parking' ? 'low' : 'off';
+      setOpt('lights', next);
+      return send('light', { mode: next });
+    }
     case 'hblight': setOpt('high', !s.high); return send('hblight');
     case 'lblinker': { const v = !s.left; setOpt('left', v); if (v) setOpt('right', false); return send('lblinker'); }
     case 'rblinker': { const v = !s.right; setOpt('right', v); if (v) setOpt('left', false); return send('rblinker'); }
@@ -259,11 +502,21 @@ function buzz(ms = 12) { if (cfg.vib && navigator.vibrate) { try { navigator.vib
 function wireControl(b, c) {
   if (c.hold) {
     let held = false;
+    let guard = 0;
+    const up = () => { if (!held) return; held = false; clearTimeout(guard); b.classList.remove('down'); };
     const loop = async () => {
-      while (held) await send(c.id);   // el relay mantiene la tecla 350 ms por petición
+      // El relay mantiene la tecla 350 ms por petición. El tope evita que un
+      // pointerup perdido (cambio de app, llamada entrante) deje la tecla
+      // pulsada para siempre.
+      while (held) await send(c.id);
     };
-    const down = (e) => { e.preventDefault(); if (held) return; held = true; b.classList.add('down'); buzz(18); audio(); loop(); };
-    const up = () => { if (!held) return; held = false; b.classList.remove('down'); };
+    const down = (e) => {
+      e.preventDefault();
+      if (held) return;
+      held = true; b.classList.add('down'); buzz(18); audio();
+      guard = setTimeout(up, 6000);
+      loop();
+    };
     b.addEventListener('pointerdown', down);
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => b.addEventListener(ev, up));
     b.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -362,6 +615,8 @@ function paint(s) {
   ctlEl.light.classList.toggle('half', lightsOn && !s.low);   // solo posición = LED ámbar
   ctlEl.engine.classList.toggle('on', !!s.engine);
   ctlEl.engine.classList.toggle('acc', !!s.electric && !s.engine);
+
+  paintCtl(s);
 }
 
 /* ───────────── conexión y sondeo ───────────── */

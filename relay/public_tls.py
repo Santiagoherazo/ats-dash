@@ -54,7 +54,7 @@ def list_certs(lancert: str | None = None) -> list[dict]:
         return []
     try:
         proc = subprocess.run(
-            [exe, "list"], capture_output=True, text=True, timeout=30,
+            [exe, "list"], capture_output=True, text=True, timeout=10,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except (OSError, subprocess.SubprocessError):
@@ -125,6 +125,12 @@ def ensure_public_cert(lan_ip: str, issue: bool = True) -> dict | None:
     if valid:
         return max(valid, key=lambda c: c["days"] if c["days"] is not None else 0)
     if not issue:
+        # Hoy estamos en otra red (por ejemplo, datos del celular), pero el
+        # certificado de casa sigue vigente y el nombre público resuelve allí.
+        # Se usa igual para no perder HTTPS ni la cámara en vivo.
+        valid = [c for c in certs if c["days"] is None or c["days"] > 30]
+        if valid:
+            return max(valid, key=lambda c: c["days"] if c["days"] is not None else 0)
         return None
 
     # Hay uno para esta IP pero está por vencer: intenta renovarlo primero.

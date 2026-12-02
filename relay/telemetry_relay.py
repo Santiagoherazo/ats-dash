@@ -28,6 +28,8 @@ Pintura (token incluido):
     POST /api/paint/preview_img -> PNG del resultado sin modificar nada
     POST /api/paint      -> aplica imagen (modo «foto» = colores reales) o colores
     POST /api/paint/reset -> restaura la máscara y colores originales
+    POST /api/paint/create -> añade una pintura nueva (nombre, imagen y colores)
+    POST /api/paint/delete -> quita una pintura del mod (deja backup del ZIP)
 """
 from __future__ import annotations
 
@@ -49,6 +51,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
+import actions_catalog as catalog
 import ats_control_center as cc
 import paint_api
 import platform_compat as pc
@@ -68,19 +71,49 @@ def full_telemetry() -> dict:
     return tx.read_fields(FIELDS)
 
 
-def action_defs() -> list[dict]:
-    keys = cc.parse_controls()
-    values = full_telemetry()
-    result = []
-    for action in tx.ACTIONS:
+def action_states(values: dict) -> dict:
+    """Estado ON/OFF de cada mando, incluidos los que se calculan.
+
+    Las luces tienen tres modos aunque ATS sólo tenga un ciclo; el estado
+    permite que el botón «Posición» no se confunda con «Bajas». Las marchas
+    se calculan del número de marcha porque no hay un booleano por modo.
+    """
+    parked = bool(values.get("truck_b.lightsParking"))
+    low = bool(values.get("truck_b.lightsBeamLow"))
+    high = bool(values.get("truck_b.lightsBeamHigh"))
+    gear = values.get("truck_i.gear") or 0
+    computed = {
+        "lights_off": not (parked or low or high),
+        "lights_parking_only": parked and not low and not high,
+        "lights_low_only": low and not high,
+        "gear_neutral": gear == 0,
+        "gear_reverse": gear < 0,
+        "gear_drive": gear > 0,
+    }
+    result = {}
+    for action in catalog.ACTIONS:
         state = action["state"]
-        result.append({
-            "id": action["id"],
-            "label": action["label"],
-            "key": keys.get(action["id"]),
-            "state": state,
-            "on": bool(values.get(state)) if state else None,
-        })
+        if state in computed:
+            result[action["id"]] = computed[state]
+        elif state:
+            result[action["id"]] = bool(values.get(state))
+        else:
+            result[action["id"]] = None
+    return result
+
+
+def action_defs() -> list[dict]:
+    """Catálogo completo con tecla real, estado y si el mando es usable."""
+    values = full_telemetry()
+    states = action_states(values)
+    result = []
+    for row in cc.binding_rows():
+        item = dict(row)
+        item["on"] = states.get(item["id"])
+        # Las acciones semánticas (apagar luces, apagar guiños…) no tienen una
+        # tecla fija: las resuelve el relay con la telemetría.
+        item["ready"] = bool(item["key"]) or item["id"] in catalog.SEMANTIC_ACTIONS
+        result.append(item)
     return result
 
 
@@ -93,24 +126,96 @@ def lights_values() -> dict:
     }
 
 
-def set_headlights(on: bool) -> bool:
-    """ATS cicla L: apagado -> estacionamiento -> bajas -> apagado.
+def light_mode(values: dict) -> str:
+    """Modo real del mando de luces: off, parking, low o high."""
+    if values.get("truck_b.lightsBeamHigh"):
+        return "high"
+    if values.get("truck_b.lightsBeamLow"):
+        return "low"
+    if values.get("truck_b.lightsParking"):
+        return "parking"
+    return "off"
 
-    Lo convertimos en un botón real de encendido/apagado, con hasta 4 pulsos.
+
+def _wait_light_change(before: str, seconds: float = 1.2) -> bool:
+    """Espera a que el juego refleje la pulsación, sin volver a pulsar.
+
+    La telemetría llega con cierto retraso; pulsar dos veces por impaciencia
+    hacía que el ciclo se saltara un modo (y encendía las luces dos veces).
+    """
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        time.sleep(0.1)
+        if light_mode(full_telemetry()) != before:
+            return True
+    return False
+
+
+def set_lights(mode: str) -> bool:
+    """Lleva las luces a apagado, posición o bajas con el ciclo de ATS.
+
+    ATS cicla con L: apagado → posición → bajas → apagado. Las altas son un
+    interruptor aparte (K): si están puestas hay que quitarlas primero.
+    """
+    mode = mode if mode in ("off", "parking", "low") else "off"
+    keys = cc.parse_controls()
+    if not keys.get("light"):
+        return False
+    for _ in range(8):
+        current = light_mode(full_telemetry())
+        if mode == "off" and current == "off":
+            return True
+        if mode == "parking" and current == "parking":
+            return True
+        if mode == "low" and current == "low":
+            return True
+        before = current
+        if current == "high":
+            # Las altas se apagan con K; las bajas siguen encendidas.
+            if not cc.press("hblight", keys):
+                return False
+        elif mode == "parking" and current == "low":
+            # Desde bajas, L pasa por apagado antes de llegar a posición.
+            if not cc.press("light", keys):
+                return False
+        elif not cc.press("light", keys):
+            return False
+        if not _wait_light_change(before):
+            return False
+    return light_mode(full_telemetry()) == mode or (
+        mode == "low" and light_mode(full_telemetry()) == "low")
+
+
+def set_headlights(on: bool) -> bool:
+    """Compatibilidad: botón de encendido/apagado de bajas."""
+    return set_lights("low" if on else "off")
+
+
+def clear_blinkers() -> bool:
+    """Apaga direccionales y emergencia usando el estado real.
+
+    Sirve de red de seguridad: si la app o el jugador dejaron un guiño
+    encendido, este mando lo apaga sin adivinar qué tecla pulsar.
     """
     keys = cc.parse_controls()
-    for _ in range(4):
-        lights = lights_values()
-        if not on and lights["truck_b.lightsBeamHigh"]:
-            cc.press("hblight", keys)
-            time.sleep(0.3)
-            continue
-        if lights["truck_b.lightsBeamLow"] == on:
+    for _ in range(3):
+        values = full_telemetry()
+        if values.get("truck_b.lightsHazard"):
+            if not cc.press("flasher4way", keys):
+                return False
+        elif values.get("truck_b.blinkerLeftActive"):
+            if not cc.press("lblinker", keys):
+                return False
+        elif values.get("truck_b.blinkerRightActive"):
+            if not cc.press("rblinker", keys):
+                return False
+        else:
             return True
-        if not cc.press("light", keys):
-            return False
-        time.sleep(0.3)
-    return lights_values()["truck_b.lightsBeamLow"] == on
+        time.sleep(0.25)
+    values = full_telemetry()
+    return not (values.get("truck_b.lightsHazard")
+                or values.get("truck_b.blinkerLeftActive")
+                or values.get("truck_b.blinkerRightActive"))
 
 
 def compact_status() -> dict:
@@ -136,9 +241,7 @@ def compact_status() -> dict:
     result["job_income_cents"] = values.get("config_ull.jobIncome")
     result["on_job"] = values.get("special_b.onJob")
     result["route_distance_km"] = values.get("truck_f.routeDistance")
-    result["actions"] = {
-        item["id"]: item["on"] for item in action_defs()
-    }
+    result["actions"] = action_states(values)
     return result
 
 
@@ -235,10 +338,7 @@ def dash_status() -> dict:
         "on_job": g("special_b.onJob"),
     }
     # Mismos ON/OFF que /api/status["actions"], calculados de la misma lectura.
-    state["actions"] = {
-        a["id"]: (bool(v.get(a["state"])) if a["state"] else None)
-        for a in tx.ACTIONS
-    }
+    state["actions"] = action_states(v)
     return state
 
 
@@ -335,30 +435,38 @@ def ca_mobileconfig(ca_pem: bytes) -> str | None:
 """
 
 
-def watch_public_cert(server, ip: str, cert_path: Path) -> None:
-    """Renueva el certificado público y recarga TLS cuando cambia el archivo."""
-    try:
-        last = cert_path.stat().st_mtime
-    except OSError:
-        last = 0.0
+def watch_public_cert(server, ip: str) -> None:
+    """Consigue/renueva el certificado público sin retrasar el arranque.
+
+    El relay abre el puerto al instante con el certificado que ya exista y
+    este hilo, en segundo plano, emite uno nuevo sólo si no hay ninguno
+    vigente (Lancert puede tardar minutos y antes bloqueaba el arranque).
+    """
+    last = 0.0
+    delay = 0
     while True:
-        time.sleep(12 * 3600)
+        if delay:
+            time.sleep(delay)
         try:
-            public = public_tls.ensure_public_cert(ip)
-            if not public:
-                continue
-            path = Path(public["cert"])
-            mtime = path.stat().st_mtime
-            if mtime == last:
-                continue
-            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-            context.minimum_version = ssl.TLSVersion.TLSv1_2
-            context.load_cert_chain(public["cert"], public["key"])
-            server.ssl_context = context
-            last = mtime
-            print(f"Certificado renovado: {public['host']}", flush=True)
+            usable = [c for c in public_tls.list_certs()
+                      if c["days"] is None or c["days"] > 30]
+            public = public_tls.ensure_public_cert(ip, issue=not usable)
+            if public:
+                mtime = Path(public["cert"]).stat().st_mtime
+                if (mtime != last or server.ssl_context is None
+                        or getattr(server, "tls_host", None) != public["host"]):
+                    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+                    context.minimum_version = ssl.TLSVersion.TLSv1_2
+                    context.load_cert_chain(public["cert"], public["key"])
+                    server.ssl_context = context
+                    server.tls_host = public["host"]
+                    server.https_port = server.server_address[1]
+                    last = mtime
+                    print(f"Certificado público listo: {public['host']}",
+                          flush=True)
+            delay = 12 * 3600 if public else 300
         except (OSError, ssl.SSLError):
-            pass
+            delay = 300
 
 
 def qr_page(url: str, local_url: str = "", ca_url: str = "",
@@ -939,7 +1047,12 @@ class Handler(BaseHTTPRequestHandler):
                 ],
                 "actions": action_defs(),
             },
-            "/api/actions": lambda: action_defs(),
+            "/api/actions": lambda: {
+                "groups": catalog.GROUPS,
+                "actions": action_defs(),
+                "ats_running": pc.ats_running(),
+            },
+            "/api/bind": lambda: cc.binding_plan(),
             "/api/info": lambda: {
                 "service": "ats-dash-relay",
                 "version": 2,
@@ -1008,7 +1121,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(401, {"error": "token inválido"})
             return
         path = urlparse(self.path).path
-        if path in ("/api/paint", "/api/paint/reset", "/api/paint/preview_img"):
+        if path in ("/api/paint", "/api/paint/reset", "/api/paint/preview_img",
+                    "/api/paint/create", "/api/paint/delete"):
             try:
                 data = self._read_json()
             except OverflowError:
@@ -1024,6 +1138,20 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 if path == "/api/paint/reset":
                     result = paint_api.reset_paint(slug)
+                elif path == "/api/paint/delete":
+                    result = paint_api.delete_paint(slug)
+                elif path == "/api/paint/create":
+                    image = data.get("image")
+                    image_bytes = paint_api.decode_image(image) if image else None
+                    result = paint_api.create_paint(
+                        data.get("name", ""),
+                        image_bytes=image_bytes, colors=data.get("colors"),
+                        mode=data.get("mode", "foto"),
+                        fit=data.get("fit", "cubrir"),
+                        zoom=float(data.get("zoom", 1.0)),
+                        ox=float(data.get("ox", 0.0)),
+                        oy=float(data.get("oy", 0.0)),
+                    )
                 elif path == "/api/paint/preview_img":
                     image = data.get("image")
                     image_bytes = paint_api.decode_image(image) if image else None
@@ -1056,7 +1184,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self._send(200, {"ok": True, **result, "ts": utcnow()})
             return
-        if path != "/api/press":
+        if path not in ("/api/press", "/api/bind"):
             self._send(404, {"error": "no encontrado"})
             return
         try:
@@ -1067,23 +1195,64 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, json.JSONDecodeError):
             self._send(400, {"error": "JSON inválido"})
             return
+        if path == "/api/bind":
+            if not data.get("confirm"):
+                self._send(400, {"ok": False,
+                                 "error": "hace falta confirmar la escritura"})
+                return
+            if pc.ats_running():
+                # ATS reescribe sus controles al salir: escribir ahora se
+                # perdería (o peor, se mezclaría con el archivo del juego).
+                self._send(409, {"ok": False,
+                                 "error": "cierra American Truck Simulator "
+                                          "antes de asignar las teclas"})
+                return
+            try:
+                result = cc.bind_missing_actions()
+            except Exception as exc:
+                self._send(500, {"ok": False, "error": f"fallo al escribir: {exc}"})
+                return
+            print(f"bind changed={result.get('changed', 0)} "
+                  f"ok={result.get('ok')}", flush=True)
+            self._send(200 if result.get("ok") else 500,
+                       {**result, "ts": utcnow()})
+            return
         action = data.get("action")
         if action not in cc.ACTIONS:
             self._send(400, {"error": "acción no válida",
                              "valid": list(cc.ACTIONS)})
             return
         keys = cc.parse_controls()
-        key = keys.get(action)
+        key = keys.get(catalog.key_action(action))
         extra = {}
         if action == "light":
-            desired = data.get("on")
-            if desired is None:
-                desired = not lights_values()["truck_b.lightsBeamLow"]
-            desired = bool(desired)
-            ok = set_headlights(desired)
-            extra["on"] = desired
+            desired = data.get("mode", data.get("on"))
+            if desired in ("off", "parking", "low"):
+                mode = desired
+            elif desired is None:
+                order = ["off", "parking", "low"]
+                current = light_mode(full_telemetry())
+                mode = order[(order.index(current) + 1) % len(order)]
+            else:
+                mode = "low" if bool(desired) else "off"
+            ok = set_lights(mode)
+            extra["mode"] = light_mode(full_telemetry())
+        elif action == "lightoff":
+            ok = set_lights("off")
+            extra["mode"] = light_mode(full_telemetry())
+        elif action == "lightpark":
+            ok = set_lights("parking")
+            extra["mode"] = light_mode(full_telemetry())
+        elif action == "lighton":
+            ok = set_lights("low")
+            extra["mode"] = light_mode(full_telemetry())
+        elif action == "blinkoff":
+            ok = clear_blinkers()
         else:
             ok = bool(key) and cc.press(action, keys)
+        # Deja rastro en el journal: si algo se enciende solo, se ve qué
+        # acción y qué tecla lo provocó.
+        print(f"press {action} key={key or '-'} ok={ok}", flush=True)
         self._send(200 if ok else 500, {
             "ok": ok,
             "action": action,
@@ -1280,7 +1449,9 @@ def main() -> int:
             key_path = Path(args.tls_key)
             tls_host = args.tls_host or ""
         elif not args.no_public_cert:
-            public = public_tls.ensure_public_cert(ip)
+            # Sólo se usa lo que ya está emitido: pedir uno nuevo puede tardar
+            # minutos y se hace en segundo plano (watch_public_cert).
+            public = public_tls.ensure_public_cert(ip, issue=False)
             if public:
                 cert_path = Path(public["cert"])
                 key_path = Path(public["key"])
@@ -1313,8 +1484,8 @@ def main() -> int:
     server.https_port = https_port
     server.ca_cert = ca_cert
     server.tls_host = tls_host
-    if https_port and tls_host and not args.tls_cert and not args.no_public_cert:
-        threading.Thread(target=watch_public_cert, args=(server, ip, cert_path),
+    if not args.no_https and not args.tls_cert and not args.no_public_cert:
+        threading.Thread(target=watch_public_cert, args=(server, ip),
                          name="ats-cert", daemon=True).start()
 
     discovery = None

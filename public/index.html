@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=11">
 </head>
 <body>
 <div id="app" class="app">
@@ -63,6 +63,20 @@
     </section>
 
     <section class="panel switches" id="switches" aria-label="Mandos"></section>
+
+    <dialog id="dlg-ctl">
+      <div class="dlg-card">
+        <header><h2>Mandos del camión</h2><button type="button" id="ctl-close" class="iconbtn" aria-label="Cerrar">✕</button></header>
+        <div class="groups" id="ctl-groups" role="tablist" aria-label="Grupos de mandos"></div>
+        <div class="acts" id="ctl-grid" aria-live="polite"></div>
+        <p id="ctl-msg" class="test-out" aria-live="polite"></p>
+        <div class="row">
+          <button type="button" id="ctl-bind" class="btn">Asignar teclas</button>
+          <button type="button" id="ctl-refresh" class="btn ghost">Actualizar</button>
+        </div>
+        <p class="foot" id="ctl-foot">Toca un mando para accionarlo. Los que dicen «sin tecla» necesitan que ATS esté cerrado y que pulses «Asignar teclas» (se guarda una copia del archivo).</p>
+      </div>
+    </dialog>
   </main>
 </div>
 
@@ -113,9 +127,18 @@
         <button id="paint-view" class="btn">Ver diseño</button>
         <button id="paint-apply" class="btn primary">Aplicar</button>
       </div>
-      <div class="row"><button id="paint-reset" class="btn ghost">Restaurar original</button></div>
+      <details class="how" id="paint-new">
+        <summary>➕ Añadir una pintura nueva</summary>
+        <label>Nombre en el juego<input id="paint-new-name" maxlength="40" placeholder="Mi diseño"></label>
+        <p class="foot">Se crea con la imagen y los colores elegidos arriba. Si no hay imagen, usa la máscara base.</p>
+        <button id="paint-create" class="btn">Crear pintura</button>
+      </details>
+      <div class="row">
+        <button id="paint-reset" class="btn ghost">Restaurar original</button>
+        <button id="paint-del" class="btn ghost danger">Eliminar</button>
+      </div>
       <p id="paint-msg" class="test-out" aria-live="polite"></p>
-      <p class="foot">El cambio se guarda en el mod; reinicia ATS para verlo en el camión.</p>
+      <p class="foot">La vista previa es inmediata. ATS monta los mods al arrancar: para verlo en el camión hay que cerrarlo y abrirlo (no se recarga en caliente).</p>
     </section>
   </div>
 </dialog>
@@ -178,6 +201,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="js/vendor/jsqr.min.js"></script>
-<script type="module" src="js/app.js?v=5"></script>
+<script type="module" src="js/app.js?v=11"></script>
 </body>
 </html>

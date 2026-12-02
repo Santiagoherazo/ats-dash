@@ -32,6 +32,23 @@ export const ICONS = {
   sun: `<g ${S}><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900l2.100 2.100M17 17l2.100 2.100M4.900 19.100L7 17M17 7l2.100-2.100"/></g>`,
   fullscreen: `<g ${S}><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g>`,
   gear: `<g ${S}><circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.700 1.700 0 0 0 .3 1.800l.1.100a2 2 0 1 1-2.800 2.800l-.1-.1a1.700 1.700 0 0 0-1.800-.3 1.700 1.700 0 0 0-1 1.500V21a2 2 0 1 1-4 0v-.1a1.700 1.700 0 0 0-1.100-1.500 1.700 1.700 0 0 0-1.800.3l-.1.100a2 2 0 1 1-2.800-2.800l.1-.1a1.700 1.700 0 0 0 .3-1.800 1.700 1.700 0 0 0-1.500-1H3a2 2 0 1 1 0-4h.1a1.700 1.700 0 0 0 1.500-1.100 1.700 1.700 0 0 0-.3-1.800l-.1-.1a2 2 0 1 1 2.800-2.800l.1.100a1.700 1.700 0 0 0 1.800.3h.1a1.700 1.700 0 0 0 1-1.500V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 1 1.500 1.700 1.700 0 0 0 1.800-.3l.1-.1a2 2 0 1 1 2.800 2.800l-.1.100a1.700 1.700 0 0 0-.3 1.800v.1a1.700 1.700 0 0 0 1.500 1H21a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"/></g>`,
+  grid: `<g ${S}><rect x="3.500" y="3.500" width="7" height="7" rx="1.500"/><rect x="13.500" y="3.500" width="7" height="7" rx="1.500"/><rect x="3.500" y="13.500" width="7" height="7" rx="1.500"/><rect x="13.500" y="13.500" width="7" height="7" rx="1.500"/></g>`,
+  window: `<g ${S}><rect x="4" y="4" width="16" height="13" rx="2"/><path d="M4 8h16M12 4v4M6 20h12"/></g>`,
+  shade: `<g ${S}><path d="M3 5h18M5 5v7a7 7 0 0 0 14 0V5"/><path d="M9 12h6"/></g>`,
+  susp: `<g ${S}><path d="M6 4h12M8 4v6l-2 2v4l2 2v2M16 4v6l2 2v4l-2 2v2"/><path d="M8 20h8"/></g>`,
+  retarder: `<g ${S}><circle cx="12" cy="12" r="7.500"/><path d="M12 7v5l3 2"/><path d="M4 5l2 2M20 5l-2 2"/></g>`,
+  mirror: `<g ${S}><rect x="3" y="6" width="8.500" height="12" rx="3"/><path d="M7.200 12h.1M11.500 9.500L21 7v10l-9.500-2.500"/></g>`,
+  hud: `<g ${S}><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4M7 11h4M7 13.500h6M15 9.500v4M13.500 13.500L15 15l1.500-1.500"/></g>`,
+  map: `<g ${S}><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></g>`,
+  radio: `<g ${S}><rect x="3" y="8" width="18" height="11" rx="2"/><path d="M7 8L18 3M6.500 13h4M16 11v5M14.500 13.500L18 13.500"/></g>`,
+  pause: `<g ${S}><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></g>`,
+  camera: `<g ${S}><path d="M4 8h3l1.500-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></g>`,
+  plus: `<g ${S}><path d="M12 5v14M5 12h14"/></g>`,
+  minus: `<g ${S}><path d="M5 12h14"/></g>`,
+  uarrow: `<g ${S}><path d="M12 20V5M6 11l6-6 6 6"/></g>`,
+  darrow: `<g ${S}><path d="M12 4v15M6 13l6 6 6-6"/></g>`,
+  key: `<g ${S}><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 4l3 3M15 6l3 3"/></g>`,
+  tap: `<g ${S}><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></g>`,
 };
 
 export function icon(name, cls = '') {

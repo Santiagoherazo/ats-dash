@@ -60,13 +60,34 @@ export class Relay {
     return normalize(data);
   }
   async press(action, extra = {}) {
+    const light = action.startsWith('light') || action === 'blinkoff';
+    const hold = action === 'horn' || action === 'airhorn' || action === 'lighthorn';
     const { res, data } = await this._fetch('/api/press', {
       method: 'POST',
       // text/plain evita el preflight CORS (el relay hace json.loads igualmente)
       headers: { 'Content-Type': 'text/plain' },
       body: JSON.stringify({ action, ...extra }),
-    }, action === 'horn' || action === 'airhorn' || action === 'lighthorn' ? 5000 : 8000);
+    }, hold ? 5000 : light ? 15000 : 8000);
     if (!res.ok || !data.ok) throw new RelayError('http', data.error || `No se pudo enviar «${action}»`, res.status);
+    return data;
+  }
+  async actions() {
+    const { res, data } = await this._fetch('/api/actions', {}, 8000);
+    if (!res.ok) throw new RelayError('http', data.error || `Error ${res.status}`, res.status);
+    return data;
+  }
+  async bindPlan() {
+    const { res, data } = await this._fetch('/api/bind', {}, 8000);
+    if (!res.ok) throw new RelayError('http', data.error || `Error ${res.status}`, res.status);
+    return data;
+  }
+  async bind() {
+    const { res, data } = await this._fetch('/api/bind', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ confirm: true }),
+    }, 15000);
+    if (!res.ok || !data.ok) throw new RelayError('http', data.error || 'No se pudieron asignar las teclas', res.status);
     return data;
   }
 }

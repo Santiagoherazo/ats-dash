@@ -1,6 +1,6 @@
 // Editor de pintura del W900. Usa el mismo relay que el tablero.
 // Se añade solo: no depende del estado interno de app.js.
-import { cleanUrl } from './api.js';
+import { cleanUrl } from './api.js?v=11';
 
 const $ = (s, r = document) => r.querySelector(s);
 const read = (k, d) => {
@@ -46,9 +46,15 @@ $('#paint-close').onclick = () => dlg.close();
 
 let paints = [];
 let previewUrl = null;
+let previewSource = null;
+let previewSeq = 0;
 const sel = $('#paint-sel');
 const mode = $('#paint-mode');
 const colorsBox = $('#paint-colors');
+const previewCanvas = document.createElement('canvas');
+previewCanvas.width = previewCanvas.height = 512;
+const previewCtx = previewCanvas.getContext('2d', { willReadFrequently: true });
+const FULL_COLORS = { base: [0, 0, 0], r: [1, 0, 0], g: [0, 1, 0], b: [0, 0, 1] };
 
 function current() { return paints.find(p => p.slug === sel.value); }
 function opts() {
@@ -61,6 +67,59 @@ function opts() {
   };
 }
 function syncMode() { colorsBox.hidden = mode.value === 'foto'; }
+
+function currentColors() {
+  if (mode.value === 'foto') return FULL_COLORS;
+  return {
+    base: hexToRgb($('#paint-c-base').value),
+    r: hexToRgb($('#paint-c-r').value),
+    g: hexToRgb($('#paint-c-g').value),
+    b: hexToRgb($('#paint-c-b').value),
+  };
+}
+// El juego compone la máscara: cada canal elige un color y el negro es la base.
+function compose(source) {
+  if (!source) return;
+  previewCtx.clearRect(0, 0, 512, 512);
+  previewCtx.drawImage(source, 0, 0, 512, 512);
+  const img = previewCtx.getImageData(0, 0, 512, 512);
+  const d = img.data;
+  const c = currentColors();
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+    const w = Math.max(r, g, b);
+    d[i] = Math.min(255, 255 * (c.base[0] * (1 - w) + c.r[0] * r + c.g[0] * g + c.b[0] * b));
+    d[i + 1] = Math.min(255, 255 * (c.base[1] * (1 - w) + c.r[1] * r + c.g[1] * g + c.b[1] * b));
+    d[i + 2] = Math.min(255, 255 * (c.base[2] * (1 - w) + c.r[2] * r + c.g[2] * g + c.b[2] * b));
+  }
+  previewCtx.putImageData(img, 0, 0);
+  $('#paint-img').src = previewCanvas.toDataURL('image/png');
+}
+async function loadPreview(src) {
+  const seq = ++previewSeq;
+  try {
+    // Se pide como blob: el canvas queda limpio aunque el relay sea otro origen.
+    const r = await fetch(src, { cache: 'no-store' });
+    if (!r.ok) throw new Error('no se pudo leer la vista previa');
+    const blob = await r.blob();
+    if (seq !== previewSeq) return;
+    const img = new Image();
+    const obj = URL.createObjectURL(blob);
+    img.onload = () => {
+      URL.revokeObjectURL(obj);
+      if (seq !== previewSeq) return;
+      previewSource = img;
+      compose(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(obj);
+      if (seq === previewSeq) msg('No se pudo leer la vista previa.', true);
+    };
+    img.src = obj;
+  } catch (e) {
+    if (seq === previewSeq) msg('Error: ' + e.message, true);
+  }
+}
 function show() {
   const p = current(); if (!p) return;
   ['base', 'r', 'g', 'b'].forEach(k => {
@@ -68,7 +127,7 @@ function show() {
   });
   mode.value = p.mode === 'foto' ? 'foto' : 'colores';
   syncMode();
-  $('#paint-img').src = url('/api/paint/preview', { slug: p.slug, t: Date.now() });
+  loadPreview(url('/api/paint/preview', { slug: p.slug, t: Date.now() }));
 }
 async function load() {
   msg('');
@@ -85,12 +144,16 @@ async function load() {
       sel.appendChild(o);
     });
     if (keep && paints.some(p => p.slug === keep)) sel.value = keep;
+    $('#paint-del').disabled = paints.length <= 1;
     show();
     if (j.ats_running) msg('ATS está abierto: reinícialo después de aplicar para ver el cambio.');
   } catch (e) { msg('No se pudo cargar: ' + e.message, true); }
 }
 sel.onchange = show;
-mode.onchange = syncMode;
+mode.onchange = () => { syncMode(); if (previewSource) compose(previewSource); };
+['base', 'r', 'g', 'b'].forEach((k) => {
+  $('#paint-c-' + k).oninput = () => { if (previewSource) compose(previewSource); };
+});
 [['paint-zoom', 'paint-zoom-v'], ['paint-ox', 'paint-ox-v'], ['paint-oy', 'paint-oy-v']]
   .forEach(([id, label]) => {
     const el = $('#' + id);
@@ -152,7 +215,10 @@ $('#paint-view').onclick = async () => {
     const blob = await post('/api/paint/preview_img', data);
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = URL.createObjectURL(blob);
-    $('#paint-img').src = previewUrl;
+    const img = new Image();
+    img.onload = () => { previewSource = img; compose(img); };
+    img.onerror = () => msg('No se pudo leer la vista previa.', true);
+    img.src = previewUrl;
     msg('Vista previa lista. Pulsa «Aplicar» para guardarla en el mod.');
   } catch (e) { msg('Error: ' + e.message, true); }
 };
@@ -179,5 +245,38 @@ $('#paint-reset').onclick = async () => {
       ? 'Restaurado. Cierra ATS y vuelve a abrirlo para verlo.'
       : 'Restaurado. Abre ATS para verlo.');
     await load();
+  } catch (e) { msg('Error: ' + e.message, true); }
+};
+$('#paint-create').onclick = async () => {
+  const name = $('#paint-new-name').value.trim();
+  if (!name) { msg('Ponle un nombre a la pintura nueva.', true); return; }
+  msg('Creando pintura…');
+  try {
+    const data = await payload(true);
+    delete data.slug;
+    data.name = name;
+    const j = await post('/api/paint/create', data);
+    if (!j.ok) throw new Error(j.error || 'no se pudo crear');
+    $('#paint-new-name').value = '';
+    $('#paint-file').value = '';
+    await load();
+    sel.value = j.paint.slug;
+    show();
+    msg(j.ats_running
+      ? 'Pintura creada. Cierra ATS y vuelve a abrirlo para verla en la tienda.'
+      : 'Pintura creada. Abre ATS para verla en la tienda.');
+  } catch (e) { msg('Error: ' + e.message, true); }
+};
+$('#paint-del').onclick = async () => {
+  const p = current(); if (!p) return;
+  if (!confirm('¿Eliminar «' + p.name + '» del mod? Se guarda una copia del ZIP anterior.')) return;
+  msg('Eliminando…');
+  try {
+    const j = await post('/api/paint/delete', { slug: p.slug });
+    if (!j.ok) throw new Error(j.error || 'no se pudo eliminar');
+    await load();
+    msg(j.ats_running
+      ? 'Pintura eliminada. Cierra ATS y vuelve a abrirlo para que desaparezca.'
+      : 'Pintura eliminada. Abre ATS para comprobarlo.');
   } catch (e) { msg('Error: ' + e.message, true); }
 };

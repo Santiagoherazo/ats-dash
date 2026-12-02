@@ -87,6 +87,13 @@ def ats_running() -> bool:
     return pc.ats_running()
 
 
+def _ensure_writable() -> None:
+    """En Windows el juego mantiene el ZIP abierto y no se puede reemplazar."""
+    if pc.IS_WINDOWS and ats_running():
+        raise PaintError("cierra American Truck Simulator para guardar: "
+                         "el juego mantiene el mod de pintura abierto")
+
+
 def _parse_color(text: str) -> list[float]:
     nums = [float(part.strip()) for part in text.split(",")]
     if len(nums) != 3:
@@ -315,6 +322,7 @@ def _apply(slug: str, image_bytes: bytes | None, colors: dict | None,
     if mode == "foto" and image_bytes is not None:
         colors = dict(FULL_COLORS)
     with LOCK:
+        _ensure_writable()
         _ensure_own_mask(slug)
         if image_bytes is not None:
             mask = _render_mask(image_bytes, mode, fit, zoom, ox, oy)
@@ -347,3 +355,105 @@ def reset_paint(slug: str) -> dict:
     default_image().save(buffer, "PNG")
     return _apply(slug, buffer.getvalue(),
                   DEFAULTS.get(slug, FULL_COLORS), "colores")
+
+
+def slugify(name: str) -> str:
+    """Mismo criterio que tools/add_paint.py: sólo minúsculas y números."""
+    return (re.sub(r"[^a-z0-9]+", "", (name or "").lower().strip()) or "custom")[:12]
+
+
+def create_paint(name: str, image_bytes: bytes | None = None,
+                 colors: dict | None = None, mode: str = "foto",
+                 fit: str = "cubrir", zoom: float = 1.0,
+                 ox: float = 0.0, oy: float = 0.0) -> dict:
+    """Crea una pintura nueva copiando la estructura de las existentes."""
+    name = (name or "").strip()
+    if not name or len(name) > 40 or '"' in name or "\\" in name or "\n" in name:
+        raise PaintError("pon un nombre de 1 a 40 caracteres, sin comillas")
+    slug = slugify(name)
+    if not SLUG_RE.fullmatch(slug):
+        raise PaintError("el nombre necesita al menos una letra o número")
+    if mode not in ("foto", "colores"):
+        raise PaintError("modo de pintura no válido")
+
+    mask = "/vehicle/truck/upgrade/paintjob/kenworth_w900/santi/santi_mask.tobj"
+    with LOCK:
+        _ensure_writable()
+        if (DEF / f"{slug}.sii").exists() or (DEF / f"{slug}_settings.sui").exists():
+            raise PaintError(f"ya existe una pintura «{slug}»; cambia el nombre")
+        if image_bytes is not None:
+            mask_obj = _render_mask(image_bytes, mode, fit, zoom, ox, oy)
+            mask_obj.save(TEX / f"{slug}_mask_preview.png")
+            dds, tobj = _mask_paths(slug)
+            write_dds(mask_obj, dds)
+            write_tobj(
+                f"/vehicle/truck/upgrade/paintjob/kenworth_w900/santi/{slug}_mask.dds",
+                tobj,
+            )
+            mask = (f"/vehicle/truck/upgrade/paintjob/kenworth_w900/santi/"
+                    f"{slug}_mask.tobj")
+            if mode == "foto":
+                colors = dict(FULL_COLORS)
+        colors = colors or DEFAULTS["santi_blue"]
+        if not colors:
+            raise PaintError("faltan los colores de la pintura nueva")
+
+        (DEF / f"{slug}.sii").write_text(
+            "SiiNunit\n{\n"
+            f"accessory_paint_job_data : {slug}.kenworth.w900.paint_job\n{{\n"
+            f'@include "{slug}_settings.sui"\n'
+            f'\tpaint_job_mask: "{mask}"\n'
+            '\tsuitable_for[]: "day.kenworth.w900.cabin"\n'
+            "}\n}\n",
+            encoding="utf-8",
+        )
+        (DEF / f"{slug}_settings.sui").write_text(
+            f'\tname: "{name}"\n'
+            "\tprice: 1\n\tunlock: 0\n"
+            '\ticon: "paintjob/academy_truck"\n'
+            f"\tbase_color: {_to_vec(colors.get('base', [0.05, 0.05, 0.05]))}\n"
+            "\tbase_color_locked: false\n"
+            f"\tmask_r_color: {_to_vec(colors.get('r', [1, 0, 0]))}\n"
+            "\tmask_r_locked: false\n"
+            f"\tmask_g_color: {_to_vec(colors.get('g', [0, 1, 0]))}\n"
+            "\tmask_g_locked: false\n"
+            f"\tmask_b_color: {_to_vec(colors.get('b', [0, 0, 1]))}\n"
+            "\tmask_b_locked: false\n"
+            '\tpart_type: "aftermarket"\n',
+            encoding="utf-8",
+        )
+        shutil.copyfile(DEF / "accessory/santi_red.sii",
+                        DEF / f"accessory/{slug}.sii")
+        backup = _rebuild_zip()
+    return {
+        "paint": _paint_info(slug),
+        "backup": str(backup) if backup else None,
+        "ats_running": ats_running(),
+    }
+
+
+def delete_paint(slug: str) -> dict:
+    """Borra una pintura del mod (nunca la última que quede)."""
+    if not SLUG_RE.fullmatch(slug or ""):
+        raise PaintError("pintura no válida")
+    if not (DEF / f"{slug}.sii").exists():
+        raise PaintError("esa pintura no existe en el mod")
+    with LOCK:
+        _ensure_writable()
+        if len(list_paints()) <= 1:
+            raise PaintError("debe quedar al menos una pintura")
+        (DEF / f"{slug}.sii").unlink()
+        (DEF / f"{slug}_settings.sui").unlink(missing_ok=True)
+        (DEF / f"accessory/{slug}.sii").unlink(missing_ok=True)
+        for path in (TEX / f"{slug}_mask.dds", TEX / f"{slug}_mask.tobj",
+                     TEX / f"{slug}_mask_preview.png"):
+            path.unlink(missing_ok=True)
+        folder = TEX / slug
+        if folder.is_dir():
+            shutil.rmtree(folder, ignore_errors=True)
+        backup = _rebuild_zip()
+    return {
+        "removed": slug,
+        "backup": str(backup) if backup else None,
+        "ats_running": ats_running(),
+    }
