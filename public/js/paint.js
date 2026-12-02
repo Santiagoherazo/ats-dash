@@ -1,6 +1,6 @@
 // Editor de pintura del W900. Usa el mismo relay que el tablero.
 // Se añade solo: no depende del estado interno de app.js.
-import { cleanUrl } from './api.js?v=11';
+import { cleanUrl } from './api.js?v=13';
 
 const $ = (s, r = document) => r.querySelector(s);
 const read = (k, d) => {

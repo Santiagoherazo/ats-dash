@@ -77,6 +77,11 @@ MASKS = {
     "g": "mask_g_color",
     "b": "mask_b_color",
 }
+# Cabinas del W900: la pintura debe declararse para las cuatro o el juego
+# sólo la muestra en la cabina diurna. Cada cabina usa su propio archivo,
+# igual que las pinturas del juego (academy_a/b/c/d).
+CABINS = ("day", "s72", "s86", "s72f")
+CABIN_SUFFIX = {"day": "", "s72": "_b", "s86": "_c", "s72f": "_d"}
 
 
 class PaintError(ValueError):
@@ -398,19 +403,21 @@ def create_paint(name: str, image_bytes: bytes | None = None,
         if not colors:
             raise PaintError("faltan los colores de la pintura nueva")
 
-        (DEF / f"{slug}.sii").write_text(
-            "SiiNunit\n{\n"
-            f"accessory_paint_job_data : {slug}.kenworth.w900.paint_job\n{{\n"
-            f'@include "{slug}_settings.sui"\n'
-            f'\tpaint_job_mask: "{mask}"\n'
-            '\tsuitable_for[]: "day.kenworth.w900.cabin"\n'
-            "}\n}\n",
-            encoding="utf-8",
-        )
+        for cab in CABINS:
+            suffix = CABIN_SUFFIX[cab]
+            (DEF / f"{slug}{suffix}.sii").write_text(
+                "SiiNunit\n{\n"
+                f"accessory_paint_job_data : {slug}{suffix}.kenworth.w900.paint_job\n{{\n"
+                f'@include "{slug}_settings.sui"\n'
+                f'\tpaint_job_mask: "{mask}"\n'
+                f'\tsuitable_for[]: "{cab}.kenworth.w900.cabin"\n'
+                "}\n}\n",
+                encoding="utf-8",
+            )
         (DEF / f"{slug}_settings.sui").write_text(
             f'\tname: "{name}"\n'
             "\tprice: 1\n\tunlock: 0\n"
-            '\ticon: "paintjob/academy_truck"\n'
+            '\ticon: "kenworth_w900/paint_01"\n'
             f"\tbase_color: {_to_vec(colors.get('base', [0.05, 0.05, 0.05]))}\n"
             "\tbase_color_locked: false\n"
             f"\tmask_r_color: {_to_vec(colors.get('r', [1, 0, 0]))}\n"
@@ -422,8 +429,6 @@ def create_paint(name: str, image_bytes: bytes | None = None,
             '\tpart_type: "aftermarket"\n',
             encoding="utf-8",
         )
-        shutil.copyfile(DEF / "accessory/santi_red.sii",
-                        DEF / f"accessory/{slug}.sii")
         backup = _rebuild_zip()
     return {
         "paint": _paint_info(slug),
@@ -442,9 +447,9 @@ def delete_paint(slug: str) -> dict:
         _ensure_writable()
         if len(list_paints()) <= 1:
             raise PaintError("debe quedar al menos una pintura")
-        (DEF / f"{slug}.sii").unlink()
+        for cab in CABINS:
+            (DEF / f"{slug}{CABIN_SUFFIX[cab]}.sii").unlink(missing_ok=True)
         (DEF / f"{slug}_settings.sui").unlink(missing_ok=True)
-        (DEF / f"accessory/{slug}.sii").unlink(missing_ok=True)
         for path in (TEX / f"{slug}_mask.dds", TEX / f"{slug}_mask.tobj",
                      TEX / f"{slug}_mask_preview.png"):
             path.unlink(missing_ok=True)

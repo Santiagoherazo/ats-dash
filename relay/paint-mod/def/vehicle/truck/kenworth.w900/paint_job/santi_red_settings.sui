@@ -1,7 +1,7 @@
 	name: "Santi Rojo - imagen editable"
 	price: 1
 	unlock: 0
-	icon: "paintjob/academy_truck"
+	icon: "kenworth_w900/paint_01"
 	base_color: (0.078431, 0.078431, 0.078431)
 	base_color_locked: false
 	mask_r_color: (0.949020, 0.019608, 0.019608)

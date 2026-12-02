@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=11">
+<link rel="stylesheet" href="css/app.css?v=13">
 </head>
 <body>
 <div id="app" class="app">
@@ -39,9 +39,11 @@
 
   <main class="layout">
     <section class="panel cluster" id="cluster" aria-label="Instrumentos">
-      <div class="big-row">
-        <div class="bigg" id="g-speed"></div>
-        <div class="bigg" id="g-rpm"></div>
+      <div class="cluster-bezel">
+        <div class="big-row">
+          <div class="bigg" id="g-speed"></div>
+          <div class="bigg" id="g-rpm"></div>
+        </div>
       </div>
       <div class="lcd" id="lcd">
         <div class="lcd-gear"><span class="k">MARCHA</span><b id="lcd-gear">N</b></div>
@@ -62,7 +64,13 @@
       <div class="tell" id="tell" aria-label="Testigos"></div>
     </section>
 
-    <section class="panel switches" id="switches" aria-label="Mandos"></section>
+    <section class="panel bank" aria-label="Mandos">
+      <div class="bank-head">
+        <span class="bank-title">Mandos del camión</span>
+        <span class="bank-tag">W900</span>
+      </div>
+      <div class="switches" id="switches"></div>
+    </section>
 
     <dialog id="dlg-ctl">
       <div class="dlg-card">
@@ -201,6 +209,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="js/vendor/jsqr.min.js"></script>
-<script type="module" src="js/app.js?v=11"></script>
+<script type="module" src="js/app.js?v=13"></script>
 </body>
 </html>

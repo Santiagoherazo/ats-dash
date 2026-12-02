@@ -1,8 +1,8 @@
-import { Relay, RelayError, cleanUrl, mixedContentProblem } from './api.js?v=11';
-import './paint.js?v=11';
-import { createGauge } from './gauges.js?v=11';
-import { icon } from './icons.js?v=11';
-import { SCENE_SVG } from './scene.js?v=11';
+import { Relay, RelayError, cleanUrl, mixedContentProblem } from './api.js?v=13';
+import './paint.js?v=13';
+import { createGauge } from './gauges.js?v=13';
+import { icon } from './icons.js?v=13';
+import { SCENE_SVG } from './scene.js?v=13';
 
 /* ───────────── utilidades y ajustes ───────────── */
 const $ = (s, r = document) => r.querySelector(s);
@@ -122,16 +122,21 @@ const tellEl = {};
 
 /* ───────────── mandos (interruptores) ───────────── */
 const CONTROLS = [
-  { id: 'lblinker', label: 'Izquierda', icon: 'left', kind: 'turn', c: 'green', key: 'left', blink: true },
+  { id: 'lblinker', label: 'Izquierda', icon: 'left', kind: 'turn', c: 'green', key: 'left', blink: true, sec: 'Direccionales' },
   { id: 'flasher4way', label: 'Emergencia', icon: 'hazard', kind: 'hazard', c: 'red', key: 'hazard', blink: true },
   { id: 'rblinker', label: 'Derecha', icon: 'right', kind: 'turn', c: 'green', key: 'right', blink: true },
-  { id: 'light', label: 'Luces', icon: 'low', kind: 'rocker', c: 'green', key: 'lights' },
+  { id: 'light', label: 'Luces', icon: 'low', kind: 'rocker', c: 'green', key: 'lights', sec: 'Luces' },
+  { id: 'lightpark', label: 'Posición', icon: 'park', kind: 'rocker', c: 'amber', key: 'lights' },
   { id: 'hblight', label: 'Largas', icon: 'high', kind: 'rocker', c: 'blue', key: 'high' },
   { id: 'beacon', label: 'Baliza', icon: 'beacon', kind: 'rocker', c: 'amber', key: 'beacon' },
-  { id: 'wipers', label: 'Limpias', icon: 'wipers', kind: 'rocker', c: 'green', key: 'wipers' },
+  { id: 'wipers', label: 'Limpias', icon: 'wipers', kind: 'rocker', c: 'green', key: 'wipers', sec: 'Motor y freno' },
   { id: 'engine', label: 'Motor', icon: 'power', kind: 'start', c: 'green', key: 'engine' },
   { id: 'parkingbrake', label: 'Freno mano', icon: 'pbrake', kind: 'knob', c: 'red', key: 'parkBrake' },
-  { id: 'horn', label: 'Claxon', icon: 'horn', kind: 'horn', hold: true },
+  { id: 'lwinopen', label: 'Izq. abre', icon: 'darrow', kind: 'rocker', c: 'green', hold: true, sec: 'Ventanas' },
+  { id: 'lwinclose', label: 'Izq. cierra', icon: 'uarrow', kind: 'rocker', c: 'green', hold: true },
+  { id: 'rwinopen', label: 'Der. abre', icon: 'darrow', kind: 'rocker', c: 'green', hold: true },
+  { id: 'rwinclose', label: 'Der. cierra', icon: 'uarrow', kind: 'rocker', c: 'green', hold: true },
+  { id: 'horn', label: 'Claxon', icon: 'horn', kind: 'horn', hold: true, sec: 'Claxon' },
   { id: 'airhorn', label: 'Aire', icon: 'airhorn', kind: 'horn', hold: true },
   { id: 'lighthorn', label: 'Luces+claxon', icon: 'lighthorn', kind: 'horn', hold: true },
   { id: 'attach', label: 'Acoplar remolque', icon: 'attach', kind: 'wide' },
@@ -139,7 +144,15 @@ const CONTROLS = [
 const ctlEl = {};
 {
   const host = $('#switches');
+  let sec = '';
   for (const c of CONTROLS) {
+    if (c.sec && c.sec !== sec) {
+      const h = document.createElement('div');
+      h.className = 'bank-sec';
+      h.textContent = c.sec;
+      host.appendChild(h);
+      sec = c.sec;
+    }
     const b = document.createElement('button');
     b.type = 'button';
     b.className = `ctl k-${c.kind} ${c.c || ''}${c.blink ? ' blink' : ''}`;
@@ -473,7 +486,7 @@ function send(action, extra) {
   return queue;
 }
 const labelOf = (a) => actLabel.get(a) || (CONTROLS.find((c) => c.id === a) || { label: a }).label;
-const optKeysFor = (a) => ({ light: ['lights'], hblight: ['high'], lblinker: ['left', 'right'], rblinker: ['left', 'right'], flasher4way: ['hazard'], beacon: ['beacon'], wipers: ['wipers'], parkingbrake: ['parkBrake'], engine: ['engine'] }[a] || []);
+const optKeysFor = (a) => ({ light: ['lights'], lightpark: ['lights'], hblight: ['high'], lblinker: ['left', 'right'], rblinker: ['left', 'right'], flasher4way: ['hazard'], beacon: ['beacon'], wipers: ['wipers'], parkingbrake: ['parkBrake'], engine: ['engine'] }[a] || []);
 
 function toggle(action) {
   const s = view(last) || {};
@@ -486,6 +499,7 @@ function toggle(action) {
       return send('light', { mode: next });
     }
     case 'hblight': setOpt('high', !s.high); return send('hblight');
+    case 'lightpark': setOpt('lights', 'parking'); return send('lightpark');
     case 'lblinker': { const v = !s.left; setOpt('left', v); if (v) setOpt('right', false); return send('lblinker'); }
     case 'rblinker': { const v = !s.right; setOpt('right', v); if (v) setOpt('left', false); return send('rblinker'); }
     case 'flasher4way': setOpt('hazard', !s.hazard); return send('flasher4way');
@@ -607,7 +621,7 @@ function paint(s) {
 
   // mandos
   const lightsOn = s.low || s.parking;
-  const st = { lblinker: s.left, rblinker: s.right, flasher4way: s.hazard, light: lightsOn, hblight: s.high, beacon: s.beacon, wipers: s.wipers, engine: s.engine, parkingbrake: s.parkBrake };
+  const st = { lblinker: s.left, rblinker: s.right, flasher4way: s.hazard, light: lightsOn, lightpark: !!s.parking && !s.low, hblight: s.high, beacon: s.beacon, wipers: s.wipers, engine: s.engine, parkingbrake: s.parkBrake };
   for (const c of CONTROLS) {
     const el = ctlEl[c.id];
     if (c.id in st) el.classList.toggle('on', !!st[c.id]);
