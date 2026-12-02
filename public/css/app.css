@@ -88,9 +88,11 @@ body.stale .cluster{filter:saturate(.4) brightness(.8)}
 .seg.small button{font-size:11px;padding:6px 10px;letter-spacing:.04em;text-transform:none;font-family:inherit}
 .trailer-chip{position:absolute;right:8px;bottom:8px;background:rgba(6,8,12,.78)}
 .job-chip{position:absolute;left:8px;top:8px;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;background:rgba(6,8,12,.78);text-transform:none;letter-spacing:.06em;font-size:12px}
-.tell{display:flex;flex-direction:column;gap:6px;background:linear-gradient(180deg,#0a0d11,#07090c);border:1px solid #121821;border-radius:14px;padding:8px;flex:1;min-height:0;justify-content:center}
-.tell-main{display:flex;justify-content:center;gap:6px}
-.tell-more{display:grid;grid-template-columns:repeat(auto-fill,minmax(32px,1fr));gap:5px;justify-items:center}
+.tell{display:flex;flex-direction:column;gap:6px;background:linear-gradient(180deg,#0a0d11,#07090c);border:1px solid #121821;border-radius:14px;padding:8px;flex:1;min-height:0}
+.tell-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px 5px;border-bottom:1px solid #1b2026;font:700 11px/1 "Barlow Condensed",system-ui;letter-spacing:.22em;text-transform:uppercase;color:#9aa3ad}
+.tell-tag{font:700 10px/1 "Barlow Condensed",system-ui;letter-spacing:.16em;color:#c9a24a;border:1px solid #4a3d1f;border-radius:4px;padding:3px 6px;background:#171308}
+.tell-main{display:flex;justify-content:center;gap:6px;margin-top:auto}
+.tell-more{display:grid;grid-template-columns:repeat(auto-fill,minmax(32px,1fr));gap:5px;justify-items:center;margin-bottom:auto}
 .tt{--c:var(--green);width:38px;height:34px;display:grid;place-items:center;border-radius:9px;background:#080b0f;border:1px solid #131a22;padding:6px;color:color-mix(in srgb,var(--c) 16%,#1b222b);transition:color .08s,background .08s}
 .tt.green{--c:var(--green)}.tt.red{--c:var(--red)}.tt.amber{--c:var(--amber)}.tt.blue{--c:var(--blue)}.tt.white{--c:var(--white)}
 .tt.on:not(.blink),.blink-on .tt.on.blink{color:var(--c);background:color-mix(in srgb,var(--c) 13%,#080b0f);border-color:color-mix(in srgb,var(--c) 45%,#131a22);box-shadow:0 0 14px color-mix(in srgb,var(--c) 45%,transparent)}
@@ -121,10 +123,10 @@ body.stale .cluster{filter:saturate(.4) brightness(.8)}
 .bank-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px 3px;border-bottom:1px solid #262b31}
 .bank-title{font:700 11px/1 "Barlow Condensed",system-ui;letter-spacing:.22em;text-transform:uppercase;color:#9aa3ad}
 .bank-tag{font:700 10px/1 "Barlow Condensed",system-ui;letter-spacing:.16em;color:#c9a24a;border:1px solid #4a3d1f;border-radius:4px;padding:3px 6px;background:#171308}
-.switches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(66px,auto);gap:7px;align-content:start;flex:1;min-height:0}
-.bank-sec{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:3px 0 -2px;font:600 9px/1 "Barlow Condensed",system-ui;letter-spacing:.2em;text-transform:uppercase;color:#6f7a86}
+.switches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto;gap:8px;align-content:stretch;flex:1;min-height:0}
+.bank-sec{grid-column:1/-1;display:flex;align-items:center;gap:8px;height:14px;margin:4px 0 0;overflow:visible;font:600 9px/1 "Barlow Condensed",system-ui;letter-spacing:.2em;text-transform:uppercase;color:#6f7a86}
 .bank-sec::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#2a3037,transparent)}
-.ctl{--c:var(--green);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:12px 4px 6px;border-radius:7px;border:1px solid #3a4048;background:linear-gradient(180deg,#2b3138,#191d22 55%,#121518);color:#b4c0ce;box-shadow:0 2px 0 #050607,0 4px 8px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14),inset 0 -2px 6px rgba(0,0,0,.5);touch-action:manipulation;transition:transform .06s,box-shadow .06s,background .15s,border-color .15s;min-width:0;overflow:hidden}
+.ctl{--c:var(--green);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:12px 4px 6px;border-radius:7px;border:1px solid #3a4048;background:linear-gradient(180deg,#2b3138,#191d22 55%,#121518);color:#b4c0ce;box-shadow:0 2px 0 #050607,0 4px 8px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14),inset 0 -2px 6px rgba(0,0,0,.5);touch-action:manipulation;transition:transform .06s,box-shadow .06s,background .15s,border-color .15s;min-width:0;min-height:66px;overflow:hidden}
 .ctl::before{content:"";position:absolute;inset:3px;border-radius:4px;border:1px solid rgba(255,255,255,.045);pointer-events:none}
 .ctl.green{--c:var(--green)}.ctl.red{--c:var(--red)}.ctl.amber{--c:var(--amber)}.ctl.blue{--c:var(--blue)}
 .ctl .led{position:absolute;top:6px;left:50%;width:20px;height:4px;margin-left:-10px;border-radius:2px;background:#1b2129;box-shadow:inset 0 1px 1px rgba(0,0,0,.6);transition:background .08s,box-shadow .08s}
@@ -215,7 +217,7 @@ input:focus,select:focus{outline:2px solid #2d6cdf;outline-offset:0}
   .tt{width:30px;height:27px;padding:4px}.tell{padding:5px;gap:4px}.tell-more{grid-template-columns:repeat(auto-fill,minmax(27px,1fr));gap:4px}
   .switches{gap:5px;grid-auto-rows:auto}
   .bank{padding:6px}.bank-head{display:none}.bank-sec{display:none}
-  .ctl{padding:10px 2px 3px;gap:3px;border-radius:7px}.ctl .cap{width:22px;height:22px}.ctl .lbl{font-size:9px;letter-spacing:.08em}
+  .ctl{padding:10px 2px 3px;gap:3px;border-radius:7px;min-height:0}.ctl .cap{width:22px;height:22px}.ctl .lbl{font-size:9px;letter-spacing:.08em}
   .k-rocker .cap{width:32px;height:22px}.k-start .cap,.k-horn .cap{width:30px;height:30px}.k-knob .cap{width:32px;height:24px}
   .k-wide{min-height:0;padding:3px 8px}
   .id-text small{display:none}.banner{font-size:11.5px;padding:4px 10px}
@@ -286,3 +288,9 @@ input:focus,select:focus{outline:2px solid #2d6cdf;outline-offset:0}
 #scan-video{width:100%;height:100%;object-fit:cover;display:block}
 .scan-frame{position:absolute;inset:14%;border:2px solid rgba(143,208,255,.85);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.28)}
 .scan-img{width:100%;max-height:260px;object-fit:contain;background:#070a0e;border:1px solid var(--line);border-radius:14px}
+
+/* pantallas anchas: el banco cabe en cuatro columnas */
+@media (min-width:1360px) and (min-height:700px){
+  .switches{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ctl .lbl{font-size:10px;letter-spacing:.08em}
+}

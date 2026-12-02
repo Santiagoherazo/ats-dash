@@ -1,8 +1,8 @@
-import { Relay, RelayError, cleanUrl, mixedContentProblem } from './api.js?v=13';
-import './paint.js?v=13';
-import { createGauge } from './gauges.js?v=13';
-import { icon } from './icons.js?v=13';
-import { SCENE_SVG } from './scene.js?v=13';
+import { Relay, RelayError, cleanUrl, mixedContentProblem } from './api.js?v=15';
+import './paint.js?v=15';
+import { createGauge } from './gauges.js?v=15';
+import { icon } from './icons.js?v=15';
+import { SCENE_SVG } from './scene.js?v=15';
 
 /* ───────────── utilidades y ajustes ───────────── */
 const $ = (s, r = document) => r.querySelector(s);
@@ -107,6 +107,9 @@ const TELLS = [
 const tellEl = {};
 {
   const host = $('#tell');
+  const head = document.createElement('div');
+  head.className = 'tell-head';
+  head.innerHTML = '<span>Testigos</span><span class="tell-tag">W900</span>';
   const row1 = document.createElement('div'); row1.className = 'tell-main';
   const row2 = document.createElement('div'); row2.className = 'tell-more';
   for (const t of TELLS) {
@@ -117,7 +120,7 @@ const tellEl = {};
     tellEl[t.id] = el;
     (['left', 'low', 'park', 'high', 'hazard', 'right'].includes(t.id) ? row1 : row2).appendChild(el);
   }
-  host.append(row1, row2);
+  host.append(head, row1, row2);
 }
 
 /* ───────────── mandos (interruptores) ───────────── */
