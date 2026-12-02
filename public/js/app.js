@@ -1,8 +1,8 @@
-import { Relay, RelayError, cleanUrl, mixedContentProblem } from './api.js?v=15';
-import './paint.js?v=15';
-import { createGauge } from './gauges.js?v=15';
-import { icon } from './icons.js?v=15';
-import { SCENE_SVG } from './scene.js?v=15';
+import { Relay, RelayError, cleanUrl, mixedContentProblem } from './api.js?v=20';
+import './paint.js?v=20';
+import { createGauge } from './gauges.js?v=20';
+import { icon } from './icons.js?v=20';
+import { SCENE_SVG } from './scene.js?v=20';
 
 /* ───────────── utilidades y ajustes ───────────── */
 const $ = (s, r = document) => r.querySelector(s);
@@ -142,37 +142,51 @@ const CONTROLS = [
   { id: 'horn', label: 'Claxon', icon: 'horn', kind: 'horn', hold: true, sec: 'Claxon' },
   { id: 'airhorn', label: 'Aire', icon: 'airhorn', kind: 'horn', hold: true },
   { id: 'lighthorn', label: 'Luces+claxon', icon: 'lighthorn', kind: 'horn', hold: true },
-  { id: 'attach', label: 'Acoplar remolque', icon: 'attach', kind: 'wide' },
+  { id: 'attach', label: 'Acoplar remolque', icon: 'attach', kind: 'wide', sec: 'Remolque' },
 ];
 const ctlEl = {};
 {
   const host = $('#switches');
   let sec = '';
+  let run = 0;
+  const flush = () => {
+    if (run % 2 === 1) {
+      const d = document.createElement('div');
+      d.className = 'blank';
+      d.setAttribute('aria-hidden', 'true');
+      host.appendChild(d);
+    }
+    run = 0;
+  };
   for (const c of CONTROLS) {
     if (c.sec && c.sec !== sec) {
+      flush();
       const h = document.createElement('div');
       h.className = 'bank-sec';
       h.textContent = c.sec;
       host.appendChild(h);
       sec = c.sec;
     }
+    if (c.kind === 'wide') flush();
     const b = document.createElement('button');
     b.type = 'button';
     b.className = `ctl k-${c.kind} ${c.c || ''}${c.blink ? ' blink' : ''}`;
     b.dataset.action = c.id;
     b.setAttribute('aria-label', c.label);
-    b.innerHTML = `<span class="led"></span><span class="cap">${icon(c.icon)}</span><span class="lbl">${c.label}</span>`;
+    b.innerHTML = `<span class="sw"><span class="cap">${icon(c.icon)}</span><span class="led"></span></span><span class="lbl">${c.label}</span>`;
     host.appendChild(b);
     ctlEl[c.id] = b;
     wireControl(b, c);
+    if (c.kind !== 'wide') run++;
   }
+  flush();
   // Último hueco de la rejilla: abre el panel con todos los mandos del juego.
   const more = document.createElement('button');
   more.type = 'button';
   more.id = 'b-ctl';
   more.className = 'ctl more';
   more.title = 'Todos los mandos del camión';
-  more.innerHTML = `<span class="cap">${icon('grid')}</span><span class="lbl">Todos</span>`;
+  more.innerHTML = `<span class="sw"><span class="cap">${icon('grid')}</span></span><span class="lbl">Todos</span>`;
   host.appendChild(more);
 }
 
