@@ -27,6 +27,17 @@ const cfg = {
   if (changed) history.replaceState(null, '', location.pathname);   // no dejar el token en la barra
 })();
 
+/* La cabina es la pantalla principal: volver a ella con la misma conexión. */
+{
+  const home = $('#b-home');
+  if (home) {
+    const q = new URLSearchParams();
+    if (cfg.url) q.set('relay', cfg.url);
+    if (cfg.token) q.set('token', cfg.token);
+    home.href = '/' + (q.toString() ? '?' + q.toString() : '');
+  }
+}
+
 const UNITS = {
   mph: { spd: (k) => k * 0.621371, spdU: 'MPH', dist: (k) => k * 0.621371, distU: 'mi', temp: (c) => c * 1.8 + 32, tempU: '°F', vol: (l) => l * 0.264172, volU: 'gal' },
   kmh: { spd: (k) => k, spdU: 'KM/H', dist: (k) => k, distU: 'km', temp: (c) => c, tempU: '°C', vol: (l) => l, volU: 'L' },

@@ -28,6 +28,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.9em;background:#0e131a;
 .chip{font:600 11px "Barlow Condensed",system-ui;letter-spacing:.14em;text-transform:uppercase;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:#0c1015;color:var(--mut);white-space:nowrap}
 .chip.live{color:var(--green);border-color:#1d4a32}.chip.paused,.chip.warn{color:var(--amber);border-color:#5a4210}.chip.off{color:var(--red);border-color:#5a1d19}
 .iconbtn{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#0e131a;display:grid;place-items:center;color:#a9b6c6;padding:0;font-size:16px}
+a.iconbtn{text-decoration:none}
 .iconbtn:active{transform:scale(.94)}
 .ico{width:100%;height:100%;display:block}
 .iconbtn .ico{width:19px;height:19px}

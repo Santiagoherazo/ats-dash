@@ -333,22 +333,162 @@ a.hb{text-decoration:none;display:inline-flex;align-items:center;justify-content
   #bar{gap:5px;padding:0 6px}
   .nv{padding:6px 10px;font-size:12px;letter-spacing:.12em}
   .hb{padding:6px 8px;font-size:11px;letter-spacing:.06em}
-  #classicBtn{display:none}
+}
+
+/* ============ Conexión guiada (primer arranque) ============ */
+#connect{position:fixed;inset:0;z-index:200;display:none;place-items:center;padding:14px;overflow:auto;overscroll-behavior:contain;
+  background:radial-gradient(900px 540px at 50% 10%,rgba(38,52,67,.92),transparent 70%),linear-gradient(180deg,#090c10,#030405 72%)}
+#connect.on{display:grid}
+body.connecting #bar,body.connecting #fit{filter:blur(3px) brightness(.42);pointer-events:none}
+body.connecting #rotate{display:none!important}
+.cx{position:relative;width:min(760px,100%);max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain;
+  background:linear-gradient(180deg,#171e26,#0a0e13 72%);border:1px solid #2c3946;border-radius:22px;padding:16px 20px 14px;
+  box-shadow:0 30px 90px rgba(0,0,0,.82),inset 0 1px 0 rgba(255,255,255,.06);display:flex;flex-direction:column;gap:12px}
+.cx:before{content:"";position:absolute;left:24px;right:24px;top:0;height:1px;background:linear-gradient(90deg,transparent,#e8a317,transparent);opacity:.6}
+.cx-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:30px}
+.cx-logo{font:800 18px "Barlow Condensed",sans-serif;letter-spacing:.2em;color:#e3eaf1}
+.cx-logo b{color:#ffcf6a}
+.cx-step{font:700 11px "Barlow Condensed",sans-serif;letter-spacing:.18em;color:#7e8b99;text-transform:uppercase}
+.cx-head-right{display:flex;align-items:center;gap:10px}
+.cx-x{width:32px;height:32px;border-radius:9px;border:1px solid #33404d;background:#111820;color:#a9b6c3;font-size:17px;cursor:pointer}
+.cx-body{display:grid;grid-template-columns:1.08fr .92fr;gap:20px;align-items:center}
+.cx-copy h1{font:800 clamp(25px,4.4vw,36px)/1.02 "Barlow Condensed",sans-serif;letter-spacing:.02em;color:#f1f5f9;margin:2px 0 7px;text-transform:uppercase}
+.cx-copy h1 em{font-style:normal;color:#ffcf6a}
+.cx-sub{margin:0 0 13px;color:#91a0af;font:500 14px/1.35 "Barlow",system-ui,sans-serif;max-width:40ch}
+.cx-actions{display:flex;flex-direction:column;gap:8px;max-width:360px}
+.cx-btn{width:100%;border-radius:11px;padding:12px 14px;font:700 15px "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;border:1px solid #34424f;background:#141b23;color:#c7d3df;display:flex;align-items:center;justify-content:center;gap:9px;transition:.15s}
+.cx-btn:hover{filter:brightness(1.1)}
+.cx-btn:active{transform:scale(.985)}
+.cx-btn.primary{background:linear-gradient(180deg,#f3ba33,#c98d0c);border-color:#ffd166;color:#191307;box-shadow:0 7px 20px rgba(232,163,23,.26),inset 0 1px 0 rgba(255,255,255,.55)}
+.cx-btn.ghost{background:#121920;color:#aebdca}
+.cx-btn.link{background:transparent;border-color:transparent;color:#8fa0b0;font-size:12px;letter-spacing:.14em;padding:4px;width:auto}
+.cx-btn[disabled]{opacity:.6;cursor:wait}
+.cx-btn[hidden]{display:none!important}
+.cx-form{display:flex;flex-direction:column;gap:6px;margin-top:2px;padding:11px;border:1px solid #283441;border-radius:12px;background:rgba(5,8,11,.4)}
+.cx-form[hidden],#cx-scan-live[hidden],#cx-scan-img[hidden]{display:none!important}
+.cx-form label{font:700 11px "Barlow Condensed",sans-serif;letter-spacing:.14em;color:#8393a2;text-transform:uppercase}
+.cx-form input{width:100%;padding:9px 10px;background:#070a0e;border:1px solid #2e3c49;border-radius:8px;color:#eaf1f7;font:14px ui-monospace,monospace;user-select:text;-webkit-user-select:text}
+.cx-form input:focus{outline:0;border-color:#c9951f;box-shadow:0 0 0 2px rgba(232,163,23,.14)}
+.cx-status{min-height:18px;margin:2px 0 0;font:600 12.5px/1.35 "Barlow",system-ui,sans-serif;letter-spacing:.02em;color:#93a4b5}
+.cx-status.busy{color:#ffcf6a}.cx-status.ok{color:#6fe39a}.cx-status.bad{color:#ff9b8a}
+.cx-note{margin:0;color:#788795;font:500 12px/1.4 "Barlow",system-ui,sans-serif}
+.cx-note b{color:#b9c7d4;font-weight:600}
+.cx-note code{font:600 11.5px ui-monospace,monospace;color:#ffcf8a;background:#0a0f14;border:1px solid #26323e;border-radius:5px;padding:1px 5px}
+.cx-steps{list-style:none;display:flex;flex-direction:column;gap:9px;padding:13px;border:1px solid #2a3643;border-radius:14px;background:linear-gradient(180deg,rgba(20,27,35,.85),rgba(9,13,18,.7))}
+.cx-steps li{display:flex;gap:10px;align-items:flex-start;color:#9eacba;font:500 13px/1.3 "Barlow",system-ui,sans-serif}
+.cx-steps li b{flex:none;width:23px;height:23px;border-radius:50%;display:grid;place-items:center;background:#241a08;border:1px solid #8a6213;color:#ffcf6a;font:800 12px "Barlow Condensed",sans-serif}
+.cx-steps li b+span{padding-top:2px}
+.cx-foot{display:flex;align-items:center;gap:14px;border-top:1px solid #212c37;padding-top:9px;color:#6f7e8c;font:700 10.5px "Barlow Condensed",sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.cx-foot span{display:inline-flex;align-items:center;gap:5px}
+.cx-foot .cx-demo{margin-left:auto;background:transparent;border:0;color:#8fa0b0;font:700 11px "Barlow Condensed",sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;padding:4px}
+.cx-foot .cx-demo:hover{color:#ffcf6a}
+
+/* lector de QR */
+#cx-scan-dlg{border:0;padding:0;background:transparent;color:#cfd6dd;width:100%;max-width:min(520px,94vw);max-height:94dvh}
+#cx-scan-dlg::backdrop{background:rgba(2,4,8,.9)}
+.cx-dlg{background:linear-gradient(180deg,#171e26,#0a0e13);border:1px solid #2e3b49;border-radius:18px;padding:13px 15px 14px;display:flex;flex-direction:column;gap:10px;max-height:94dvh;overflow:auto}
+.cx-dlg header{display:flex;align-items:center;justify-content:space-between}
+.cx-dlg h2{margin:0;font:700 20px "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.cx-scan-wrap{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3;border:1px solid #2b3845}
+#cx-scan-video{width:100%;height:100%;object-fit:cover;display:block}
+.cx-scan-frame{position:absolute;inset:14%;border:2px solid rgba(255,207,106,.9);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.3)}
+.cx-scan-img{width:100%;max-height:250px;object-fit:contain;background:#06090c;border:1px solid #2b3845;border-radius:14px}
+.cx-scan-msg{min-height:18px;margin:0;color:#93a4b5;font:600 12.5px/1.35 "Barlow",system-ui,sans-serif}
+.cx-scan-msg.bad{color:#ff9b8a}.cx-scan-msg.ok{color:#6fe39a}
+.cx-dlg .foot{margin:0;color:#788795;font:500 11.5px/1.4 "Barlow",system-ui,sans-serif}
+.cx-dlg .foot code{font:600 11px ui-monospace,monospace;color:#ffcf8a}
+
+@media (max-width:700px){
+  .cx{padding:13px 14px 12px;gap:9px}
+  .cx-body{grid-template-columns:1fr;gap:12px}
+  .cx-steps{display:none}
+  .cx-actions{max-width:none}
+  .cx-copy h1{margin-bottom:5px}
+  .cx-sub{margin-bottom:10px;font-size:13px}
+  .cx-foot{gap:9px;font-size:9.5px}
+  .cx-foot .cx-demo{font-size:10px}
+}
+@media (max-height:520px){
+  .cx{padding:10px 14px 9px;gap:7px}
+  .cx-copy h1{font-size:25px}
+  .cx-sub{font-size:12.5px;margin-bottom:8px}
+  .cx-btn{padding:9px 12px;font-size:13px}
+  .cx-steps{padding:9px;gap:5px}
+  .cx-steps li{font-size:11.5px}
+  .cx-foot{display:none}
+  .cx-note{font-size:11px}
 }
 </style>
 </head>
 <body data-skin="modern">
+<div id="connect" aria-label="Conectar con el PC">
+  <div class="cx">
+    <div class="cx-top">
+      <span class="cx-logo">ATS <b>DASH</b></span>
+      <div class="cx-head-right">
+        <span class="cx-step">Paso 1 · Conectar</span>
+        <button class="cx-x" id="cx-x" type="button" title="Volver a la cabina" aria-label="Volver a la cabina" hidden>✕</button>
+      </div>
+    </div>
+    <div class="cx-body">
+      <div class="cx-copy">
+        <h1>Conecta tu <em>camión</em></h1>
+        <p class="cx-sub">Escanea el QR que muestra el relay en el PC. Este teléfono recibe la telemetría y puede accionar los mandos del camión.</p>
+        <div class="cx-actions">
+          <button type="button" class="cx-btn primary" id="cx-scan">▣ Escanear QR del PC</button>
+          <button type="button" class="cx-btn ghost" id="cx-manual-toggle">⌨ Conectar con URL y token</button>
+          <form class="cx-form" id="cx-form" hidden>
+            <label for="cx-url">URL del relay</label>
+            <input id="cx-url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://192.168.1.30:8765">
+            <label for="cx-token">Token</label>
+            <input id="cx-token" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="la clave del relay">
+            <button type="submit" class="cx-btn primary" id="cx-submit">Conectar</button>
+          </form>
+        </div>
+        <p class="cx-status" id="cx-status" aria-live="polite"></p>
+        <p class="cx-note">En el PC abre el enlace QR del relay (<b>/qr?token=…</b>) o pulsa <b>📱</b> en el panel. Misma WiFi.</p>
+      </div>
+      <ol class="cx-steps">
+        <li><b>1</b><span>Enciende el relay en el PC.</span></li>
+        <li><b>2</b><span>Abre el QR en el navegador del PC.</span></li>
+        <li><b>3</b><span>Escanéalo aquí y la cabina queda enlazada.</span></li>
+      </ol>
+    </div>
+    <div class="cx-foot">
+      <span>◉ Sin cables</span><span>● Misma WiFi</span>
+      <button type="button" class="cx-demo" id="cx-demo">Probar en demo</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="cx-scan-dlg">
+  <div class="cx-dlg">
+    <header><h2>📷 Escanear QR</h2><button type="button" class="cx-x" id="cx-scan-x" aria-label="Cerrar">✕</button></header>
+    <div class="cx-scan-wrap" id="cx-scan-live" hidden>
+      <video id="cx-scan-video" playsinline muted autoplay></video>
+      <div class="cx-scan-frame"></div>
+    </div>
+    <img id="cx-scan-img" class="cx-scan-img" alt="Foto del QR" hidden>
+    <button type="button" class="cx-btn primary" id="cx-scan-shot">📷 Tomar foto del QR</button>
+    <p class="cx-scan-msg" id="cx-scan-msg" aria-live="polite">Apunta la cámara al QR que muestra el PC.</p>
+    <p class="foot">El QR se genera en el PC: abre el enlace <code>/qr?token=…</code> que imprime el relay o pulsa 📱 en el tablero.</p>
+    <p class="foot">Si Chrome pregunta por el acceso a la red local, dale <b>Permitir</b>: es para llegar al relay del PC.</p>
+  </div>
+</dialog>
+<input id="cx-scan-file" type="file" accept="image/*" capture="environment" hidden>
+
 <div id="bar">
   <div id="nav"></div>
   <span id="dot" title="Telemetría"></span><span id="dotTx" aria-live="polite"></span>
+  <button class="hb" id="connectBtn" title="Conectar con el PC" hidden>CONECTAR</button>
   <a class="hb" id="paintBtn" href="clasico.html?paint=1" title="Pintura del camión">🎨</a>
-  <a class="hb" id="classicBtn" href="clasico.html" title="Panel completo, QR y ajustes">CLÁSICO</a>
   <button class="hb" id="nightBtn">☾</button><button class="hb" id="skinBtn">ESTILO</button><button class="hb" id="cfgBtn">⚙</button>
 </div>
 <div id="fit"><div id="stage"></div></div>
 
 <div id="panel">
   <h3>AJUSTES</h3>
+  <div class="btns" style="margin-top:2px"><button class="hb" id="panelScan" type="button">📷 ESCANEAR QR DEL PC</button></div>
   <label class="f">Relay de ATS Dash (URL del PC)</label>
   <input type="text" id="inRelay" placeholder="http://192.168.1.30:8765" autocomplete="off" spellcheck="false">
   <label class="f">Token del relay</label>
@@ -370,10 +510,10 @@ a.hb{text-decoration:none;display:inline-flex;align-items:center;justify-content
     <label><input type="checkbox" id="inHorn"> Claxon en esta pantalla</label>
   </div>
   <div class="btns"><button class="hb" id="save">GUARDAR</button><button class="hb" id="probeBtn">PROBAR</button><button class="hb" id="close">CERRAR</button></div>
-  <p class="panel-link"><a id="panelClasic" href="clasico.html">Panel completo, pintura y QR →</a></p>
+  <p class="panel-link"><a id="panelTools" href="clasico.html">Herramientas avanzadas: mandos, teclas y pintura →</a></p>
 </div>
 <div id="toast"></div>
-<div id="rotate"><div><div class="rot-ico">⟳</div><b>Gira el teléfono</b><p>La cabina está diseñada para pantalla horizontal.</p><a id="rotateClasic" href="clasico.html">Usar el panel clásico</a></div></div>
+<div id="rotate"><div><div class="rot-ico">⟳</div><b>Gira el teléfono</b><p>La cabina está diseñada para pantalla horizontal.</p><a id="rotateTools" href="clasico.html">Abrir panel avanzado</a></div></div>
 
 <script>
 /* ================= Configuración ================= */
@@ -383,7 +523,7 @@ const store={get(k,d){try{const v=localStorage.getItem('atsc_'+k);return v===nul
 const q=new URLSearchParams(location.search);
 const oldGet=k=>{try{const v=localStorage.getItem('atsdash.'+k);return v===null?null:JSON.parse(v)}catch(e){return null}};
 const normRelay=u=>{u=(u||'').trim().replace(/\/+$/,'');if(!u)return'';if(!/^https?:\/\//i.test(u))u='http://'+u;return u};
-const defRelay=(location.port==='8765'&&/^https?:$/.test(location.protocol))?location.origin:'';
+const defRelay=window.ATS_RELAY_ORIGIN||((location.port==='8765'&&/^https?:$/.test(location.protocol))?location.origin:'');
 const cfg={
   relay:normRelay(q.get('relay'))||normRelay(store.get('relay'))||normRelay(oldGet('url'))||defRelay,
   token:q.get('token')||store.get('token')||oldGet('token')||'',
@@ -401,7 +541,8 @@ const api=p=>{const b=cfg.relay+p;return cfg.token?b+(p.includes('?')?'&':'?')+'
 // El panel clásico (pintura, QR, ajustes) lee la configuración con otro prefijo:
 // la escribimos también aquí para que ambos paneles compartan conexión.
 if(cfg.relay){try{localStorage.setItem('atsdash.url',JSON.stringify(cfg.relay));localStorage.setItem('atsdash.token',JSON.stringify(cfg.token));localStorage.setItem('atsdash.units',JSON.stringify(cfg.units))}catch(e){}}
-const mixed=u=>location.protocol==='https:'&&/^http:\/\//i.test(u||'');
+const isLocalHost=h=>/^(localhost|127(?:\.\d{1,3}){3}|\[::1\])$/i.test(h||'');
+const mixed=u=>{try{const x=new URL(u);return location.protocol==='https:'&&x.protocol==='http:'&&!isLocalHost(x.hostname)}catch(e){return false}};
 function pageLink(file,extra={}){
   const q=new URLSearchParams(extra);
   if(cfg.relay)q.set('relay',cfg.relay);
@@ -813,6 +954,8 @@ const DOT_TX={demo:'DEMO',ok:'EN LÍNEA',warn:'SIN JUEGO',err:'SIN RELAY'};
 function setDot(k,t,short){
   const d=$('dot');d.className=k;d.title=t;
   const x=$('dotTx');if(x){x.textContent=short||DOT_TX[k]||'';x.dataset.k=k;x.title=t||''}
+  const cb=$('connectBtn');
+  if(cb){cb.hidden=$('connect').classList.contains('on')||cfg.demo||!(!cfg.relay||k==='err');cb.title=t||'Conectar con el PC'}
 }
 function adapt(d){
   d=d||{};
@@ -1046,29 +1189,36 @@ $('cfgBtn').onclick=()=>{
   $('panel').style.display='block';
 };
 $('close').onclick=()=>$('panel').style.display='none';
+$('panelScan').onclick=()=>{$('panel').style.display='none';openScan()};
 $('save').onclick=()=>{
   const nextRelay=normRelay($('inRelay').value)||defRelay;
+  const nextToken=$('inToken').value.trim();
   if(mixed(nextRelay)){toast('⚠ Página HTTPS: el relay debe ser HTTPS');return}
-  cfg.relay=nextRelay;
-  cfg.token=$('inToken').value.trim();
   cfg.skin=document.querySelector('input[name=skin]:checked').value;
   cfg.units=document.querySelector('input[name=un]:checked').value;
   cfg.demo=$('inDemo').checked;cfg.showKeys=$('inKeysShow').checked;cfg.sound=$('inSound').checked;cfg.cab=$('inCab').checked;cfg.hornSnd=$('inHorn').checked;
-  store.set('relay',cfg.relay);store.set('token',cfg.token);store.set('skin',cfg.skin);store.set('units',cfg.units);
-  try{localStorage.setItem('atsdash.url',JSON.stringify(cfg.relay));localStorage.setItem('atsdash.token',JSON.stringify(cfg.token));localStorage.setItem('atsdash.units',JSON.stringify(cfg.units))}catch(e){}
+  store.set('skin',cfg.skin);store.set('units',cfg.units);
   store.set('demo',cfg.demo?'1':'0');store.set('showKeys',cfg.showKeys?'1':'0');store.set('sound',cfg.sound?'1':'0');store.set('cab',cfg.cab?'1':'0');store.set('hornSnd',cfg.hornSnd?'1':'0');
-  $('panel').style.display='none';wireLinks();render();loadActions();
+  $('panel').style.display='none';wireLinks();render();
+  if(cfg.demo){
+    cfg.relay=nextRelay;cfg.token=nextToken;
+    store.set('relay',cfg.relay);store.set('token',cfg.token);syncDashStore();
+    hideConnect();setDot('demo','Modo demo');return;
+  }
+  if(!nextRelay){
+    cfg.relay='';cfg.token='';store.set('relay','');store.set('token','');syncDashStore();
+    showConnect('Escanea el QR del PC o escribe la URL del relay.');return;
+  }
+  connectWith(nextRelay,nextToken);
 };
 $('probeBtn').onclick=async()=>{
-  const el=$('probe'),url=normRelay($('inRelay').value),tok=$('inToken').value.trim();
+  const el=$('probe'),url=normRelay($('inRelay').value)||defRelay,tok=$('inToken').value.trim();
   el.className='probe';
   if(!url){el.className='probe bad';el.textContent='Escribe la URL del relay.';return}
   if(mixed(url)){el.className='probe bad';el.textContent='⚠ Esta página es HTTPS y el relay es HTTP. Usa la URL HTTPS del relay.';return}
   el.textContent='Probando…';
   try{
-    const r=await fetch(url+'/api/info'+(tok?'?token='+encodeURIComponent(tok):''),{cache:'no-store'});
-    const d=await r.json().catch(()=>({}));
-    if(!r.ok) throw new Error(d.error||('HTTP '+r.status));
+    const d=await probeRelay(url,tok);
     el.className='probe ok';
     el.textContent='✔ relay '+(d.version||'')+' · '+(d.name||'PC')+' · token '+(d.token_required?'correcto':'no hace falta');
   }catch(e){el.className='probe bad';el.textContent='✕ '+e.message}
@@ -1081,17 +1231,281 @@ document.addEventListener('dblclick',e=>{
 });
 
 function wireLinks(){
-  const paint=$('paintBtn'),classic=$('classicBtn');
+  const paint=$('paintBtn');
   if(paint)paint.href=pageLink('clasico.html',{paint:1});
-  if(classic)classic.href=pageLink('clasico.html');
-  const pl=$('panelClasic'),rl=$('rotateClasic');
-  if(pl)pl.href=pageLink('clasico.html',{paint:1});
+  const pl=$('panelTools'),rl=$('rotateTools');
+  if(pl)pl.href=pageLink('clasico.html');
   if(rl)rl.href=pageLink('clasico.html');
 }
+
+/* ================= Conexión guiada ================= */
+function syncDashStore(){
+  try{
+    localStorage.setItem('atsdash.url',JSON.stringify(cfg.relay));
+    localStorage.setItem('atsdash.token',JSON.stringify(cfg.token));
+    localStorage.setItem('atsdash.units',JSON.stringify(cfg.units));
+  }catch(e){}
+}
+async function probeRelay(url,token){
+  url=normRelay(url);
+  if(!url)throw new Error('Falta la URL del relay.');
+  if(mixed(url))throw new Error('Esta página es HTTPS y el relay es HTTP. Usa la URL HTTPS del relay o escanea su QR.');
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),5000);
+  let r;
+  try{
+    r=await fetch(url+'/api/info'+(token?'?token='+encodeURIComponent(token):''),{cache:'no-store',signal:ctl.signal});
+  }catch(e){
+    clearTimeout(timer);
+    throw new Error(e.name==='AbortError'?'El relay no respondió. Revisa que esté encendido y en la misma WiFi.':'No pude llegar al relay. Revisa la URL, el WiFi y que esté encendido.');
+  }
+  clearTimeout(timer);
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){
+    if(r.status===401)throw new Error('Token incorrecto. Revisa la clave del relay.');
+    throw new Error(d.error||('El relay respondió HTTP '+r.status+'.'));
+  }
+  return d;
+}
+function setConnectStatus(msg,kind){
+  const el=$('cx-status');
+  el.textContent=msg||'';
+  el.className='cx-status'+(kind?' '+kind:'');
+}
+function showConnect(msg,kind,url,token){
+  const first=!$('connect').classList.contains('on');
+  stopScan();
+  $('connect').classList.add('on');
+  document.body.classList.add('connecting');
+  $('cx-x').hidden=!(cfg.relay||cfg.demo);
+  if(first||url!==undefined){
+    $('cx-url').value=url!==undefined?url:cfg.relay;
+    $('cx-token').value=token!==undefined?token:cfg.token;
+  }
+  setConnectStatus(msg||'',kind||'');
+}
+function hideConnect(){
+  $('connect').classList.remove('on');
+  document.body.classList.remove('connecting');
+  stopScan();
+}
+let connecting=false;
+async function connectWith(url,token,btn){
+  if(connecting)return;
+  url=normRelay(url);token=(token||'').trim();
+  if(!url){showConnect('Escribe la URL del relay o escanea el QR.','bad');return}
+  if(mixed(url)){showConnect('Esta página es HTTPS y el relay es HTTP. Escanea el QR HTTPS del relay o ábrelo en su dirección HTTP.','bad',url,token);return}
+  connecting=true;
+  const old=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent='CONECTANDO…'}
+  if(!$('connect').classList.contains('on'))showConnect('Conectando con el PC…','busy',url,token);
+  else setConnectStatus('Conectando con el PC…','busy');
+  try{
+    const info=await probeRelay(url,token);
+    cfg.relay=url;cfg.token=token;cfg.demo=false;
+    store.set('relay',url);store.set('token',token);store.set('demo','0');
+    syncDashStore();
+    hideConnect();
+    setDot('ok','Relay '+(info.version||'')+' · '+(info.name||'PC'));
+    toast('✔ Conectado a '+(info.name||'el PC'));
+    wireLinks();render();loadActions();tick();
+  }catch(e){
+    const msg='✕ '+e.message;
+    if(!$('connect').classList.contains('on'))showConnect(msg,'bad',url,token);
+    else setConnectStatus(msg,'bad');
+  }finally{
+    connecting=false;
+    if(btn){btn.disabled=false;btn.textContent=old||'CONECTAR'}
+  }
+}
+async function verifyStored(){
+  const timer=setTimeout(()=>showConnect('Conectando con el PC…','busy'),400);
+  try{
+    await probeRelay(cfg.relay,cfg.token);
+    clearTimeout(timer);
+    hideConnect();
+    setDot('ok','Relay conectado');
+  }catch(e){
+    clearTimeout(timer);
+    showConnect('No pude conectar con el relay guardado. '+e.message,'bad');
+  }
+}
+
+/* ---- lector de QR (cámara o foto) ---- */
+let scanStream=null,scanRAF=0,scanCanvas=null,scanCtx=null,scanLast=0,scanMiss=0,qrLibPromise=null;
+function loadQrLib(){
+  if(typeof window.jsQR==='function')return Promise.resolve();
+  if(!qrLibPromise)qrLibPromise=new Promise((ok,bad)=>{
+    const s=document.createElement('script');
+    s.src='js/vendor/jsqr.min.js';
+    s.onload=()=>typeof window.jsQR==='function'?ok():bad(new Error('lector no disponible'));
+    s.onerror=()=>bad(new Error('no se pudo cargar el lector'));
+    document.head.appendChild(s);
+  });
+  return qrLibPromise;
+}
+function parseQrPayload(text){
+  const raw=String(text||'').trim();
+  if(!raw)return null;
+  try{
+    const j=JSON.parse(raw);
+    if(j&&typeof j==='object'){
+      const url=normRelay(j.url||j.relay||'');
+      if(url)return{url,token:String(j.token||j.key||'')};
+    }
+  }catch(e){}
+  try{
+    const u=new URL(raw);
+    if(u.protocol!=='http:'&&u.protocol!=='https:')return null;
+    const token=u.searchParams.get('token')||'';
+    u.searchParams.delete('token');
+    let path=u.pathname.replace(/\/+$/,'');
+    if(path==='/qr'||path==='/index.html')path='';
+    const url=normRelay(u.origin+path);
+    return url?{url,token}:null;
+  }catch(e){return null}
+}
+function qrFromPixels(data,w,h,both=false){
+  if(typeof window.jsQR!=='function')return null;
+  try{
+    const code=window.jsQR(data,w,h,{inversionAttempts:both?'attemptBoth':'dontInvert'});
+    return code&&code.data?code.data:null;
+  }catch(e){return null}
+}
+function scanMsg(text,kind){
+  const el=$('cx-scan-msg');
+  el.textContent=text;
+  el.className='cx-scan-msg'+(kind?' '+kind:'');
+}
+function stopScan(){
+  cancelAnimationFrame(scanRAF);scanRAF=0;
+  if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}
+  const v=$('cx-scan-video');if(v)v.srcObject=null;
+  scanCanvas=null;scanCtx=null;scanLast=0;scanMiss=0;
+}
+function scanTick(now=0){
+  if(!scanStream)return;
+  if(now-scanLast>=80){
+    scanLast=now;
+    const v=$('cx-scan-video');
+    if(v.readyState>=2&&v.videoWidth){
+      const scale=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));
+      const w=Math.round(v.videoWidth*scale),h=Math.round(v.videoHeight*scale);
+      if(!scanCanvas){scanCanvas=document.createElement('canvas');scanCtx=scanCanvas.getContext('2d',{willReadFrequently:true})}
+      if(scanCanvas.width!==w||scanCanvas.height!==h){scanCanvas.width=w;scanCanvas.height=h}
+      scanCtx.drawImage(v,0,0,w,h);
+      const img=scanCtx.getImageData(0,0,w,h);
+      const text=qrFromPixels(img.data,w,h,scanMiss>0&&scanMiss%4===0);
+      if(text){
+        const got=parseQrPayload(text);
+        if(got){scanMiss=0;useQr(got);return}
+        scanMiss=0;
+        scanMsg('Ese QR no parece de ATS Dash. Usa el que muestra el relay.','bad');
+      }else scanMiss++;
+    }
+  }
+  scanRAF=requestAnimationFrame(scanTick);
+}
+async function openScan(){
+  const dlg=$('cx-scan-dlg');
+  $('cx-scan-img').hidden=true;$('cx-scan-live').hidden=true;$('cx-scan-shot').hidden=false;
+  scanMsg('Preparando el lector…','');
+  if(!dlg.open)dlg.showModal();
+  try{await loadQrLib()}
+  catch(e){scanMsg('No pude cargar el lector de QR. Usa la conexión manual.','bad');return}
+  scanMsg('Apunta la cámara al QR que muestra el PC.','');
+  if(!(window.isSecureContext&&navigator.mediaDevices?.getUserMedia)){
+    scanMsg(location.protocol==='https:'||location.hostname==='localhost'
+      ?'Este navegador no permite la cámara aquí. Usa «Tomar foto del QR».'
+      :'La cámara en vivo necesita HTTPS. Usa «Tomar foto del QR» o abre la app desde el enlace HTTPS del relay.','bad');
+    return;
+  }
+  try{
+    stopScan();
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    $('cx-scan-video').srcObject=scanStream;
+    $('cx-scan-live').hidden=false;$('cx-scan-shot').hidden=true;
+    await $('cx-scan-video').play().catch(()=>{});
+    scanMsg('Buscando el QR…','');
+    scanTick();
+  }catch(e){
+    scanMsg(e?.name==='NotAllowedError'
+      ?'Permiso de cámara denegado. Actívalo en el navegador o usa «Tomar foto del QR».'
+      :'No pude abrir la cámara. Usa «Tomar foto del QR».','bad');
+  }
+}
+function useQr(got){
+  try{navigator.vibrate?.(60)}catch(e){}
+  stopScan();
+  const dlg=$('cx-scan-dlg');if(dlg.open)dlg.close();
+  let target=null;try{target=new URL(got.url)}catch(e){}
+  if(target&&target.protocol!==location.protocol){
+    const token=got.token?'?token='+encodeURIComponent(got.token):'';
+    location.href=got.url.replace(/\/+$/,'')+'/'+token;
+    return;
+  }
+  showConnect();
+  $('cx-url').value=got.url;
+  $('cx-token').value=got.token||'';
+  $('cx-form').hidden=false;
+  connectWith(got.url,got.token);
+}
+async function scanPhoto(file){
+  scanMsg('Leyendo la foto…','');
+  try{
+    await loadQrLib();
+    const bmp=window.createImageBitmap
+      ?await createImageBitmap(file)
+      :await new Promise((ok,bad)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>bad(new Error('no se pudo abrir la imagen'));im.src=URL.createObjectURL(file)});
+    const scale=Math.min(1,1100/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas');
+    c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);
+    const ctx=c.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(bmp,0,0,c.width,c.height);
+    $('cx-scan-img').src=c.toDataURL('image/jpeg',.85);
+    $('cx-scan-img').hidden=false;
+    const img=ctx.getImageData(0,0,c.width,c.height);
+    const text=qrFromPixels(img.data,c.width,c.height);
+    if(!text){scanMsg('No encontré un QR en la foto. Acércate más y procura que se vea completo y sin reflejos.','bad');return}
+    const got=parseQrPayload(text);
+    if(!got){scanMsg('Ese QR no parece de ATS Dash. Usa el que muestra el relay.','bad');return}
+    scanMsg('✔ QR leído: '+got.url,'ok');
+    useQr(got);
+  }catch(e){scanMsg('No pude leer la foto: '+(e.message||e),'bad')}
+}
+
+$('cx-scan').onclick=openScan;
+$('cx-manual-toggle').onclick=()=>{
+  const f=$('cx-form');
+  f.hidden=!f.hidden;
+  $('cx-manual-toggle').textContent=f.hidden?'⌨ Conectar con URL y token':'⌨ Ocultar conexión manual';
+  if(!f.hidden&&!$('cx-url').value){$('cx-url').value=cfg.relay;$('cx-token').value=cfg.token}
+};
+$('cx-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  connectWith($('cx-url').value,$('cx-token').value,$('cx-submit'));
+});
+$('cx-x').onclick=()=>hideConnect();
+$('cx-demo').onclick=()=>{
+  cfg.demo=true;store.set('demo','1');
+  hideConnect();setDot('demo','Modo demo');toast('Modo demo');render();
+};
+$('connectBtn').onclick=()=>showConnect();
+$('cx-scan-x').onclick=()=>{$('cx-scan-dlg').close();stopScan()};
+$('cx-scan-dlg').addEventListener('close',stopScan);
+$('cx-scan-dlg').addEventListener('click',e=>{if(e.target===$('cx-scan-dlg')){$('cx-scan-dlg').close();stopScan()}});
+$('cx-scan-shot').onclick=()=>$('cx-scan-file').click();
+$('cx-scan-file').addEventListener('change',()=>{
+  const f=$('cx-scan-file').files&&$('cx-scan-file').files[0];
+  $('cx-scan-file').value='';
+  if(f)scanPhoto(f);
+});
+
 wireLinks();
 render();
 loadActions();
-if(!cfg.relay&&!cfg.demo) $('cfgBtn').click();
+if(cfg.demo){hideConnect();setDot('demo','Modo demo')}
+else if(!cfg.relay){showConnect()}
+else{verifyStored()}
 </script>
 </body>
 </html>
