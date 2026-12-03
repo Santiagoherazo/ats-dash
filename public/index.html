@@ -810,9 +810,9 @@ function updateAll(d){
   applyState({...t,trailerAttached:d.trailer&&d.trailer.attached});
 }
 const DOT_TX={demo:'DEMO',ok:'EN LÍNEA',warn:'SIN JUEGO',err:'SIN RELAY'};
-function setDot(k,t){
+function setDot(k,t,short){
   const d=$('dot');d.className=k;d.title=t;
-  const x=$('dotTx');if(x){x.textContent=DOT_TX[k]||'';x.dataset.k=k;x.title=t||''}
+  const x=$('dotTx');if(x){x.textContent=short||DOT_TX[k]||'';x.dataset.k=k;x.title=t||''}
 }
 function adapt(d){
   d=d||{};
@@ -855,8 +855,8 @@ function adapt(d){
 }
 async function tick(){
   if(cfg.demo){setDot('demo','Modo demo');updateAll(simData());return}
-  if(!cfg.relay){setDot('warn','Configura el relay');updateAll({});return}
-  if(mixed(cfg.relay)){setDot('err','Esta página es HTTPS: usa la URL HTTPS del relay');updateAll({});return}
+  if(!cfg.relay){setDot('warn','Configura el relay','SIN RELAY');updateAll({});return}
+  if(mixed(cfg.relay)){setDot('err','Esta página es HTTPS: usa la URL HTTPS del relay','RELAY HTTP');updateAll({});return}
   try{
     const r=await fetch(api('/api/dash'),{cache:'no-store'});
     if(!r.ok) throw new Error('HTTP '+r.status);
