@@ -1,5 +1,5 @@
 import { Relay, RelayError, cleanUrl, mixedContentProblem } from './api.js?v=21';
-import './paint.js?v=21';
+import './paint.js?v=22';
 import { createGauge } from './gauges.js?v=21';
 import { icon } from './icons.js?v=21';
 import { SCENE_SVG } from './scene.js?v=21';

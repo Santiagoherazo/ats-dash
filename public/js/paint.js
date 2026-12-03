@@ -7,6 +7,17 @@ const read = (k, d) => {
   try { const v = localStorage.getItem('atsdash.' + k); return v === null ? d : JSON.parse(v); }
   catch { return d; }
 };
+// Enlace directo desde la cabina: guarda la conexión antes de que app.js limpie la URL.
+(() => {
+  const q = new URLSearchParams(location.search);
+  const url = q.get('relay');
+  const token = q.get('token');
+  if (!url && !token) return;
+  try {
+    if (url) localStorage.setItem('atsdash.url', JSON.stringify(cleanUrl(url)));
+    if (token) localStorage.setItem('atsdash.token', JSON.stringify(token));
+  } catch { /* sin storage */ }
+})();
 function relayBase() { return cleanUrl(read('url', window.ATS_RELAY_ORIGIN || '')); }
 function relayToken() { return read('token', ''); }
 function relayHeaders() {
