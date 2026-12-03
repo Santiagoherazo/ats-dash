@@ -1,6 +1,6 @@
 // Editor de pintura del W900. Usa el mismo relay que el tablero.
 // Se añade solo: no depende del estado interno de app.js.
-import { cleanUrl } from './api.js?v=20';
+import { cleanUrl } from './api.js?v=21';
 
 const $ = (s, r = document) => r.querySelector(s);
 const read = (k, d) => {
@@ -43,6 +43,8 @@ function rgbToHex(c) {
 const dlg = $('#dlg-paint');
 $('#b-paint').onclick = () => { dlg.showModal(); load(); };
 $('#paint-close').onclick = () => dlg.close();
+// Permite abrir el editor directamente desde la cabina: clasico.html?paint=1
+if (new URLSearchParams(location.search).has('paint')) { dlg.showModal(); load(); }
 
 let paints = [];
 let previewUrl = null;

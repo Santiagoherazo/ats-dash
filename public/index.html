@@ -2,213 +2,1076 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#07090c">
-<meta name="color-scheme" content="dark">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="ATS Dash">
-<title>ATS Dash · Tablero</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#050607">
+<title>ATS Dash · Cabina del W900</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20">
+<style>
+/* ============ Texturas (ruido SVG) ============ */
+:root{
+  --nz-dark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .95 -.28'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --nz-light:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.22'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --nz-brush:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.002 .8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --nz-wood:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.005 .003' numOctaves='2' seed='11' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0035 .3' numOctaves='3' seed='5' result='g'/%3E%3CfeDisplacementMap in='g' in2='d' scale='70' xChannelSelector='R' yChannelSelector='G' result='dg'/%3E%3CfeColorMatrix in='dg' values='0 0 0 0 .16  0 0 0 0 .045  0 0 0 0 .015  1.4 1.4 0 0 -.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
+  --chrome:conic-gradient(from 210deg,#f6f8fa,#7b838a,#e9ecef,#4d545b,#f6f8fa);
+  --amber:#e8a317;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#040405;overflow:hidden}
+body{display:flex;flex-direction:column;font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;color:#cfd6dd;
+  user-select:none;-webkit-user-select:none;touch-action:manipulation;
+  --plate-t:#8b95a0;--plate-ts:#000;--tipdef:#cfd5db}
+body[data-skin=classic]{--plate-t:#262b30;--plate-ts:rgba(255,255,255,.75);--tipdef:#d3271d}
+
+/* barra superior */
+#bar{flex:none;height:46px;display:flex;align-items:center;gap:8px;padding:0 12px;background:linear-gradient(180deg,#121316,#08090a);border-bottom:1px solid #26292e;z-index:5}
+#nav{display:flex;gap:8px;flex:1;overflow-x:auto;scrollbar-width:none}
+#nav::-webkit-scrollbar{display:none}
+.nv{flex:none;padding:6px 16px;border-radius:7px;border:1px solid #33373d;color:#9aa3ad;cursor:pointer;
+  font:700 14px "Barlow Condensed",sans-serif;letter-spacing:.2em;text-transform:uppercase;background:linear-gradient(180deg,#202328,#0e1013);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 #000}
+.nv.act{color:#ffd27a;border-color:#7a5a1d;background:linear-gradient(180deg,#2c2415,#120e07);box-shadow:inset 0 0 12px rgba(232,163,23,.25),0 2px 0 #000}
+.hb{flex:none;background:#14161a;color:#b9c2cb;border:1px solid #33373d;border-radius:7px;padding:6px 12px;font:700 13px "Barlow Condensed",sans-serif;letter-spacing:.12em;cursor:pointer}
+#dot{flex:none;width:10px;height:10px;border-radius:50%;background:#59636d}
+#dot.ok{background:#37e06b;box-shadow:0 0 8px #37e06b}#dot.warn{background:#ffb23e;box-shadow:0 0 8px #ffb23e}
+#dot.err{background:#ff3b30}#dot.demo{background:#3aa0ff;box-shadow:0 0 8px #3aa0ff}
+
+#fit{flex:1;position:relative;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center center;border-radius:24px;overflow:hidden;
+  background:var(--nz-dark),var(--nz-light),radial-gradient(900px 440px at 28% 20%,#b4b7bb,transparent 72%),linear-gradient(180deg,#9b9ea2,#7b7e82 55%,#5e6165);box-shadow:0 0 0 6px #07080a,0 30px 80px #000}
+.abs{position:absolute}
+
+/* ============ Piezas de la cabina ============ */
+.visor{left:0;top:0;width:1280px;height:62px;background:var(--nz-dark),linear-gradient(180deg,#040405,#16181b);border-bottom:3px solid #2b2e33}
+.visor:after{content:"";position:absolute;left:16px;right:16px;bottom:8px;border-bottom:2px dashed rgba(215,200,165,.28)}
+
+.wood{border-radius:22px;
+  background:var(--nz-wood),repeating-linear-gradient(92deg,rgba(0,0,0,.2) 0 2px,transparent 2px 10px),linear-gradient(120deg,#5e2218,#82301f 30%,#4c180f 55%,#83351f 80%,#561b10);
+  background-blend-mode:multiply,normal,normal;background-size:100% 100%,auto,auto;
+  box-shadow:inset 0 0 0 3px #1b0a06,inset 0 8px 20px rgba(255,160,110,.2),inset 0 -16px 34px rgba(0,0,0,.6),0 0 0 4px #a2a9b0,0 0 0 7px #353a40,0 14px 34px rgba(0,0,0,.75)}
+.wood:after{content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.26),transparent 26%,transparent 70%,rgba(255,255,255,.09))}
+body[data-skin=classic] .wood{background:var(--nz-brush),linear-gradient(135deg,#f1f4f6,#a9b1b8 20%,#f8fafb 38%,#868e95 60%,#e1e5e8 80%,#9ba2a9);
+  background-blend-mode:normal;box-shadow:inset 0 0 0 3px #4b5157,inset 0 6px 14px rgba(255,255,255,.7),0 0 0 4px #2a2e33,0 14px 34px rgba(0,0,0,.75)}
+body[data-skin=classic] .wood:after{background:linear-gradient(115deg,rgba(255,255,255,.4),transparent 28%,transparent 72%,rgba(255,255,255,.2))}
+
+.plate{border-radius:16px;padding:14px;
+  background:var(--nz-dark),repeating-linear-gradient(0deg,rgba(255,255,255,.015) 0 1px,transparent 1px 3px),linear-gradient(180deg,#1d2024,#0c0e10);
+  box-shadow:inset 0 0 0 1px #30363d,inset 0 2px 0 rgba(255,255,255,.07),0 0 0 3px #08090a,0 12px 28px rgba(0,0,0,.65)}
+body[data-skin=classic] .plate{background:var(--nz-brush),linear-gradient(135deg,#f1f4f6,#a9b1b8 22%,#f8fafb 40%,#868e95 62%,#e1e5e8 80%,#9ba2a9);
+  box-shadow:inset 0 0 0 1px #5b6269,inset 0 2px 0 #fff,0 0 0 3px #2a2e33,0 12px 28px rgba(0,0,0,.7)}
+.plate:before,.plate:after{content:"";position:absolute;top:7px;width:7px;height:7px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#8c96a1,#1a1e22);box-shadow:0 0 0 1px #000}
+.plate:before{left:8px}.plate:after{right:8px}
+body[data-skin=classic] .plate:before,body[data-skin=classic] .plate:after{background:radial-gradient(circle at 35% 30%,#fff,#7a8189 55%,#2b3035);box-shadow:0 0 0 1px #3a4046}
+.pg{display:grid;gap:10px;height:100%}
+.plate.nw .gc{flex-wrap:nowrap}
+.plate.big .gc{zoom:1.3}
+.plate.big .gt{font-size:13px}
+.plate.big .el{font-size:11px}
+.grp{display:flex;flex-direction:column;min-width:0;border-radius:11px;padding:8px 6px 6px;background:rgba(0,0,0,.2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),inset 0 3px 8px rgba(0,0,0,.35)}
+body[data-skin=classic] .grp{background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 1px rgba(0,0,0,.2),inset 0 2px 5px rgba(0,0,0,.15)}
+.gt{font:700 11px "Barlow Condensed",sans-serif;letter-spacing:.3em;color:var(--plate-t);text-shadow:0 1px 0 var(--plate-ts);text-transform:uppercase;text-align:center;margin-bottom:4px}
+.gc{flex:1;display:flex;align-items:center;justify-content:space-around;gap:6px;flex-wrap:wrap;align-content:space-around}
+.ctl{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.el{font:700 10px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.07em;white-space:nowrap;color:var(--plate-t);text-shadow:0 1px 0 var(--plate-ts);text-transform:uppercase;text-align:center}
+.el small{display:block;font:500 8.5px ui-monospace,monospace;letter-spacing:0;opacity:.75}
+
+/* ============ Relojes ============ */
+.gg{position:absolute;inset:0;border-radius:50%;padding:6.5%;background:var(--chrome);box-shadow:0 5px 12px rgba(0,0,0,.75),inset 0 0 0 1px rgba(0,0,0,.4)}
+.gf{position:relative;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 50% 38%,#1b1f24,#050607 75%);box-shadow:inset 0 0 14px #000,inset 0 0 0 2px #0b0c0e}
+.gf svg{position:absolute;inset:0;width:100%;height:100%}
+.gg:after{content:"";position:absolute;inset:7%;border-radius:50%;pointer-events:none;
+  background:linear-gradient(145deg,rgba(255,255,255,.26),rgba(255,255,255,.04) 38%,transparent 55%)}
+.tk{stroke:#e9e6dc;stroke-linecap:round}
+.lbl{fill:#e9e6dc;font-weight:600;text-anchor:middle;dominant-baseline:middle;font-family:"Barlow Condensed",sans-serif}
+.nm{fill:#9fa3a8;letter-spacing:1.5px;text-anchor:middle;font-family:"Barlow Condensed",sans-serif;font-weight:600}
+.redz{fill:none;stroke-linecap:butt}
+.needle{transform-origin:100px 100px;transition:transform .2s cubic-bezier(.3,.7,.3,1)}
+.needle polygon{fill:#ff6a1a;filter:drop-shadow(2px 4px 2px rgba(0,0,0,.75)) drop-shadow(0 0 3px rgba(255,100,20,.6))}
+.hub{fill:#17181a;stroke:#6a7077;stroke-width:1.5}
+.dig{fill:#ffb23e;font-family:Consolas,"Courier New",monospace;font-weight:700;text-anchor:middle}
+
+/* pantalla de información */
+.lcdw{border-radius:16px;padding:12px 16px;color:#ffb23e;font-family:Consolas,"Courier New",monospace;
+  background:linear-gradient(180deg,#05090a,#0a1012);box-shadow:inset 0 0 26px #000,0 0 0 4px #14171a,0 0 0 6px #4a5057,0 8px 16px rgba(0,0,0,.7)}
+.lcdw:after{content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;background:linear-gradient(160deg,rgba(255,255,255,.1),transparent 35%)}
+.lr{display:flex;justify-content:space-between;align-items:baseline}
+.lcdw .big{font-size:46px;font-weight:700;line-height:1;text-shadow:0 0 12px rgba(255,178,62,.6)}
+.lcdw .ls{display:flex;justify-content:space-between;font-size:13px;margin-top:7px;opacity:.9}
+.lcdw .bar{height:7px;background:#1a1307;border-radius:4px;overflow:hidden;margin-top:8px}
+.lcdw .bar i{display:block;height:100%;width:0;background:#ffb23e;transition:width .3s}
+.lcdw .clk{font-size:15px;letter-spacing:.2em;opacity:.8;margin-bottom:6px}
+
+/* ============ Volante ============ */
+.wheel svg{width:100%;height:100%;display:block;filter:drop-shadow(0 12px 18px rgba(0,0,0,.7))}
+.hornpad{position:absolute;border-radius:50%;cursor:pointer;transition:transform .06s,filter .06s}
+.hornpad.down{transform:scale(.95);filter:brightness(.8)}
+
+/* ============ Botones y teclas ============ */
+.bz{padding:3px;border-radius:50%;flex:none;background:var(--chrome);box-shadow:0 2px 5px rgba(0,0,0,.7),inset 0 0 0 1px rgba(0,0,0,.35)}
+.bz.sq{border-radius:10px}
+.cap{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--tint,#d6dde4);
+  background:radial-gradient(circle at 35% 25%,#3c444e,#161a1f 62%,#08090b);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -5px 8px rgba(0,0,0,.65),inset 0 0 0 1px #000,0 3px 0 #04050a;transform:translateY(-2px);transition:transform .05s,box-shadow .05s}
+.cap.sq{border-radius:8px;width:38px;height:44px;background:linear-gradient(180deg,#363e48,#171b20 50%,#0b0d10)}
+.cap.down{transform:translateY(1px);filter:brightness(.82);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 -1px 4px rgba(0,0,0,.8),inset 0 0 0 1px #000}
+.cap .tt{font:800 24px/1 "Barlow Condensed",sans-serif}
+.ic{width:22px;height:22px;opacity:.82;transition:.12s}
+.on>.ic{opacity:1;filter:drop-shadow(0 0 4px var(--tint,#fff)) drop-shadow(0 0 9px var(--tint,#fff))}
+.cap.on .tt{filter:drop-shadow(0 0 6px var(--tint,#fff))}
+.led{position:absolute;top:4px;right:6px;width:5px;height:5px;border-radius:50%;background:#10151a;box-shadow:inset 0 0 2px #000,0 0 0 1px #000}
+.on>.led{background:var(--tint,#ff9d2e);box-shadow:0 0 6px 1px var(--tint,#ff9d2e),0 0 0 1px #000}
+.blink.on>.ic,.blink.on>.led,.blink.on .jw{animation:bl .72s steps(1) infinite}
+@keyframes bl{50%{opacity:.18}}
+.cap.ring{width:50px;height:50px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -4px 6px rgba(0,0,0,.65),inset 0 0 0 3px #1a1306,inset 0 0 0 5px #b07a14,0 3px 0 #04060a}
+.cap.ring.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -4px 6px rgba(0,0,0,.65),inset 0 0 0 3px #1a1306,inset 0 0 0 5px #ffb82e,0 0 16px rgba(255,170,30,.65),0 3px 0 #04060a}
+.cap.ring .led{display:none}
+
+/* emergencia */
+.hzb{padding:5px;border-radius:14px;background:linear-gradient(145deg,#d6dbe0,#6c737b 40%,#2a2f35);box-shadow:0 3px 8px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.4)}
+.hz{width:56px;height:56px;border-radius:9px;display:grid;place-items:center;color:#ff4a3d;cursor:pointer;transform:translateY(-2px);
+  background:linear-gradient(180deg,#2b1514,#140a0a 60%,#0b0505);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -5px 8px rgba(0,0,0,.7),0 3px 0 #1a0505}
+.hz .ic{width:36px;height:36px;stroke-width:1.5}
+.hz.on{background:radial-gradient(circle,#6a1f1b,#2a0e0d 72%)}
+.hz.on .ic{filter:drop-shadow(0 0 6px #ff3b30) drop-shadow(0 0 14px #ff3b30)}
+.hz.down{transform:translateY(1px)}
+
+/* balancín */
+.rkw{padding:3px;border-radius:7px;background:linear-gradient(145deg,#59616a,#0a0c0e);box-shadow:inset 0 0 0 1px #000,0 2px 4px rgba(0,0,0,.7)}
+.rkr{position:relative;width:38px;height:56px;border-radius:5px;cursor:pointer;display:grid;place-items:center;color:var(--tint,#cfd6de);transition:.06s;
+  background:linear-gradient(180deg,#3b434d 0%,#1c2026 46%,#0a0c0f 54%,#15181c 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px #000}
+.rkr .ln{position:absolute;top:5px;left:50%;width:16px;height:3px;margin-left:-8px;border-radius:2px;background:#10151a}
+.rkr.on{background:linear-gradient(180deg,#0e1013 0%,#181b20 46%,#2a3038 54%,#3d454f 100%)}
+.rkr.on .ln{background:var(--tint,#ffb23e);box-shadow:0 0 6px var(--tint,#ffb23e)}
+.rkr.on .ic{opacity:1;filter:drop-shadow(0 0 4px var(--tint,#fff)) drop-shadow(0 0 8px var(--tint,#fff))}
+.rkr.down{filter:brightness(.8)}
+.rkr .ic{width:20px;height:20px}
+
+/* balancín doble */
+.rkb{padding:4px;border-radius:12px;background:linear-gradient(145deg,#59616a,#07090c);box-shadow:inset 0 0 0 1px #000,0 2px 6px rgba(0,0,0,.7)}
+body[data-skin=classic] .rkb{background:var(--chrome)}
+.rk{display:flex;flex-direction:column;gap:3px;width:50px}
+.half{position:relative;height:34px;display:grid;place-items:center;cursor:pointer;color:var(--tint,#cfd6de);transition:.05s;
+  background:linear-gradient(180deg,#3d4550,#1a1e24 50%,#0c0f13);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -3px 5px rgba(0,0,0,.6),inset 0 0 0 1px #000}
+.half.top{border-radius:9px 9px 3px 3px;padding-top:6px}.half.bot{border-radius:3px 3px 9px 9px;padding-bottom:6px}
+.half small{position:absolute;font:700 8px "Barlow Condensed",sans-serif;letter-spacing:.1em;color:#8794a1}
+.half.top small{top:2px}.half.bot small{bottom:2px}
+.half .ic{width:17px;height:17px}
+.half.down{transform:scaleY(.95);background:linear-gradient(180deg,#1b2128,#0a0d10);box-shadow:inset 0 3px 6px rgba(0,0,0,.8),inset 0 0 0 1px #000}
+
+/* palanca */
+.tg{position:relative;width:52px;height:52px;margin-top:13px;margin-bottom:9px;border-radius:50%;cursor:pointer;flex:none;
+  background:radial-gradient(circle at 50% 35%,#3c444e,#0c1014);box-shadow:inset 0 0 0 3px #1a2027,inset 0 0 0 4px #5a646f,0 4px 8px #000}
+.tg .nut{position:absolute;left:16px;top:16px;width:20px;height:20px;background:linear-gradient(145deg,#d3d9df,#444b53);clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%)}
+.tg .lever{position:absolute;left:50%;bottom:50%;width:9px;height:27px;margin-left:-4.5px;transform-origin:50% 100%;transform:rotate(180deg);
+  transition:transform .14s cubic-bezier(.3,1.5,.5,1);border-radius:5px 5px 3px 3px;background:linear-gradient(90deg,#5d656e,#f6f8fa 45%,#59616a);box-shadow:0 2px 3px rgba(0,0,0,.5)}
+.tg .lever:after{content:"";position:absolute;left:-4px;top:-10px;width:17px;height:17px;border-radius:50%;
+  background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.92),var(--tip,var(--tipdef)) 42%,rgba(0,0,0,.55));box-shadow:0 2px 3px rgba(0,0,0,.5)}
+.tg.on .lever,.tg.flick .lever{transform:rotate(0)}
+.tg.down{filter:brightness(.88)}
+.jw{position:absolute;left:50%;top:-14px;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#7a2a25,#2a0907);box-shadow:0 0 0 2px #d4d9de,0 0 0 3px #4a5056}
+.tg.on .jw{background:radial-gradient(circle at 35% 30%,#fff,var(--lamp,#ff3b2f) 45%,rgba(0,0,0,.4));box-shadow:0 0 0 2px #d4d9de,0 0 0 3px #4a5056,0 0 12px var(--lamp,#ff3b2f)}
+body[data-skin=classic] .tg{background:radial-gradient(circle at 50% 35%,#e5e9ec,#7b838a);box-shadow:inset 0 0 0 3px #f2f4f6,inset 0 0 0 4px #4a5056,0 3px 6px rgba(0,0,0,.6)}
+body[data-skin=classic] .tg .nut{background:linear-gradient(145deg,#fff,#6d757c)}
+
+/* válvulas de aire */
+.knobw{position:relative;width:96px;height:108px;cursor:pointer}
+.knobw .base{position:absolute;left:50%;bottom:4px;width:64px;height:20px;transform:translateX(-50%);border-radius:10px;background:linear-gradient(180deg,#59616b,#12161b);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 6px #000}
+.knobw .stem{position:absolute;left:50%;bottom:16px;width:18px;height:46px;margin-left:-9px;border-radius:3px;background:linear-gradient(90deg,#6c747d,#f0f3f5 42%,#59616a)}
+.knobw .pull{position:absolute;left:0;right:0;top:4px;height:76px;display:grid;place-items:center;transition:transform .15s}
+.knobw.on .pull{transform:translateY(-7px)}.knobw.down .pull{transform:translateY(5px)}
+.oct{width:76px;height:76px;position:relative;display:grid;place-items:center;
+  clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);background:linear-gradient(145deg,var(--k1),var(--k2))}
+.oct:before{content:"";position:absolute;inset:5px;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);
+  background:radial-gradient(circle at 35% 28%,var(--k3),var(--k1) 55%,var(--k2))}
+.knobw.y .oct,.knobw.y .oct:before{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.oct span{position:relative;z-index:1;width:36px;height:36px;border-radius:50%;border:3px solid rgba(60,30,0,.75);display:grid;place-items:center;font:800 21px/1 "Barlow Condensed",sans-serif;color:rgba(60,30,0,.85)}
+.knobw.y{--k1:#e0a800;--k2:#9a6a00;--k3:#ffe27a}
+.knobw.r{--k1:#c4231b;--k2:#6e0f0b;--k3:#ff8a7e}.knobw.r .oct span{border-color:rgba(255,220,210,.7);color:rgba(255,235,230,.9)}
+.knobw.on .pull{filter:drop-shadow(0 0 10px rgba(255,190,40,.55))}
+
+/* aire (cordón) */
+.lany{position:relative;width:48px;height:108px;overflow:hidden;cursor:pointer}
+.lany .mnt{position:absolute;left:50%;top:0;width:30px;height:10px;margin-left:-15px;border-radius:0 0 6px 6px;background:linear-gradient(180deg,#dfe4e8,#6a727a);z-index:2}
+.lany .pull{position:absolute;left:50%;top:6px;width:30px;margin-left:-15px;transition:transform .12s}
+.lany.down .pull{transform:translateY(16px)}
+.lany .cord{height:58px;width:4px;margin:0 auto;background:repeating-linear-gradient(180deg,#d8d2c4 0 3px,#8d8678 3px 5px);border-radius:2px}
+.lany .grip{height:30px;border-radius:8px 8px 14px 14px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.14) 0 2px,transparent 2px 6px),linear-gradient(90deg,#15191e,#4a525b 45%,#12161a);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 5px #000}
+
+/* llave */
+.hs{position:relative;width:170px;height:170px;border-radius:50%;--a:-45deg;
+  background:radial-gradient(circle at 50% 40%,#1c232b,#07090c);box-shadow:inset 0 0 0 2px #2a323b,inset 0 0 22px #000,0 0 0 6px #c5ccd2,0 0 0 8px #3d434a,0 6px 12px #000}
+.hs .m{position:absolute;left:50%;top:50%;font:700 12px/1 "Barlow Condensed",sans-serif;letter-spacing:.14em;color:#9aa6b2;font-style:normal;
+  transform:translate(-50%,-50%) rotate(var(--r)) translateY(-70px) rotate(calc(var(--r) * -1))}
+.key{position:absolute;inset:0;transform:rotate(var(--a));transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+.key .head{position:absolute;left:50%;top:26px;width:28px;height:62px;margin-left:-14px;border-radius:12px 12px 4px 4px;background:linear-gradient(90deg,#14181d,#4a525c 45%,#101419);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 5px #000}
+.key .head:after{content:"";position:absolute;left:50%;top:7px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#e8a317;box-shadow:0 0 6px #e8a31799}
+.cyl{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:var(--chrome);box-shadow:inset 0 0 0 3px #2a2f35,0 2px 6px #000}
+.cyl .slot{position:absolute;left:50%;top:50%;width:6px;height:30px;margin:-15px -3px;background:#0b0d10;border-radius:2px;transform:rotate(var(--a));transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+.kbs{display:flex;flex-direction:column;gap:5px}
+.sb{padding:5px 7px;border-radius:6px;cursor:pointer;color:#cfd6de;font:700 10px "Barlow Condensed",sans-serif;letter-spacing:.14em;text-align:center;
+  background:linear-gradient(180deg,#3a424c,#12161b);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px #000,0 2px 0 #04060a;transform:translateY(-1px)}
+.sb.down{transform:translateY(1px);box-shadow:inset 0 2px 5px rgba(0,0,0,.8),inset 0 0 0 1px #000}
+
+/* diales */
+.dial{position:relative;width:190px;height:170px;--a:-60deg}
+.dn{position:absolute;left:95px;top:112px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  font:700 16px "Barlow Condensed",sans-serif;color:#aab4be;background:#0b0f14;box-shadow:inset 0 0 0 1px #2b3540;
+  transform:translate(-50%,-50%) rotate(var(--r)) translateY(-84px) rotate(calc(var(--r) * -1))}
+.dn.w{width:46px;border-radius:14px;font-size:13px}
+.dn.cur{color:#111;background:var(--amber);box-shadow:0 0 10px rgba(232,163,23,.7)}
+.dn.down{filter:brightness(.8)}
+body[data-skin=classic] .dn{background:#dde1e4;color:#22272b;box-shadow:inset 0 0 0 1px #5a6168}
+body[data-skin=classic] .dn.cur{background:#d3271d;color:#fff;box-shadow:0 0 10px rgba(211,39,29,.7)}
+.knob{position:absolute;left:95px;top:112px;width:96px;height:96px;margin:-48px;border-radius:50%;cursor:pointer;
+  background:repeating-conic-gradient(from 0deg,#323a43 0 6deg,#1a1f25 6deg 12deg);box-shadow:0 5px 10px #000,inset 0 0 0 3px #0a0d10,inset 0 0 0 4px #56616c;
+  transform:rotate(var(--a));transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+.knob:after{content:"";position:absolute;inset:15px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#5e6874,#1a1f25 72%);box-shadow:inset 0 1px 1px rgba(255,255,255,.3)}
+.knob i{position:absolute;left:50%;top:6px;width:4px;height:22px;margin-left:-2px;border-radius:2px;background:#fff;z-index:2;box-shadow:0 0 8px rgba(255,255,255,.5)}
+.knob.down{filter:brightness(.85)}
+body[data-skin=classic] .knob{background:repeating-conic-gradient(from 0deg,#eceff1 0 6deg,#8f969c 6deg 12deg);box-shadow:0 5px 10px rgba(0,0,0,.7),inset 0 0 0 3px #50565c,inset 0 0 0 4px #eef1f3}
+body[data-skin=classic] .knob:after{background:radial-gradient(circle at 35% 28%,#fff,#9aa1a7 70%)}
+body[data-skin=classic] .knob i{background:#d3271d;box-shadow:0 0 6px rgba(211,39,29,.6)}
+
+/* cambio automático */
+.pad .cap.sq{width:32px;height:40px}
+.pad .cap .tt{font-size:21px}
+.pad{display:flex;gap:5px;align-items:center;justify-content:center}
+.padc{display:flex;flex-direction:column;align-items:center;gap:3px}
+
+/* puerta */
+.door{border-radius:26px;background:var(--nz-dark),radial-gradient(800px 400px at 30% 20%,#7d5f40,#3d2a18 70%,#25180d);
+  box-shadow:inset 0 0 0 2px #1c1209,inset 0 4px 14px rgba(255,220,170,.15),0 16px 36px rgba(0,0,0,.7)}
+.door:after{content:"";position:absolute;left:14px;right:14px;top:14px;bottom:14px;border:2px dashed rgba(240,220,175,.32);border-radius:20px;pointer-events:none}
+.glass{border-radius:20px;overflow:hidden;box-shadow:inset 0 0 0 7px #101112,inset 0 0 0 9px #8d949b,0 6px 14px rgba(0,0,0,.6);
+  background:linear-gradient(180deg,rgba(120,175,210,.5),rgba(205,225,236,.55) 55%,rgba(95,128,70,.55) 100%),#1a2a35}
+.glass:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.35),transparent 30%,transparent 60%,rgba(255,255,255,.12))}
+
+/* radio CB */
+.radio{border-radius:18px;padding:22px 26px;background:var(--nz-brush),linear-gradient(180deg,#2c3036,#101215);
+  box-shadow:inset 0 0 0 2px #4a5057,inset 0 3px 0 rgba(255,255,255,.1),0 0 0 4px #090a0b,0 16px 34px rgba(0,0,0,.75)}
+.rscr{height:110px;border-radius:12px;padding:12px 20px;color:#ffb23e;font-family:Consolas,monospace;
+  background:linear-gradient(180deg,#041008,#08140c);box-shadow:inset 0 0 24px #000,0 0 0 3px #181b1e,0 0 0 5px #5a6068;position:relative}
+.rscr .rl{font-size:48px;font-weight:700;text-shadow:0 0 12px rgba(255,178,62,.6);line-height:1}
+.rscr .rm{font-size:16px;margin-top:8px;opacity:.9;letter-spacing:.12em}
+.rfoot{display:flex;align-items:center;justify-content:space-between;margin-top:26px;padding:0 10px}
+.rgrille{width:430px;height:64px;border-radius:8px;background:radial-gradient(circle,#000 38%,transparent 42%) 0 0/10px 10px,linear-gradient(180deg,#15181c,#0a0b0d);box-shadow:inset 0 0 0 1px #3a4047,inset 0 4px 10px #000}
+.dk{width:62px;height:62px;border-radius:50%;background:repeating-conic-gradient(from 0deg,#323a43 0 6deg,#1a1f25 6deg 12deg);box-shadow:0 5px 10px #000,inset 0 0 0 3px #0a0d10,inset 0 0 0 4px #56616c;position:relative}
+.dk:after{content:"";position:absolute;inset:11px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#5e6874,#1a1f25 72%)}
+.dk i{position:absolute;left:50%;top:5px;width:3px;height:14px;margin-left:-1.5px;background:#fff;z-index:2;border-radius:2px}
+.dkw{display:flex;flex-direction:column;align-items:center;gap:6px;font:700 11px "Barlow Condensed";letter-spacing:.2em;color:#9aa4ae}
+.rbs{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:26px}
+.rb{position:relative;height:96px;border-radius:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#cfd6de;
+  font:700 14px "Barlow Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;
+  background:linear-gradient(180deg,#3a424c,#161a1f 50%,#0b0d10);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -5px 8px rgba(0,0,0,.6),inset 0 0 0 1px #000,0 4px 0 #040506;transform:translateY(-2px);transition:.05s}
+.rb .ic{width:30px;height:30px}
+.rb .led{top:8px;right:10px;width:7px;height:7px}
+.rb.flick .led{background:#37e06b;box-shadow:0 0 8px #37e06b}
+.rb.down{transform:translateY(2px);box-shadow:inset 0 3px 8px rgba(0,0,0,.8),inset 0 0 0 1px #000}
+
+/* ---- realismo extra ---- */
+body[data-skin=classic] #stage{background:var(--nz-dark),var(--nz-light),radial-gradient(900px 440px at 28% 20%,#d6bd9f,transparent 72%),linear-gradient(180deg,#b99d7e,#947a62 55%,#6f5944)}
+body{--wr1:#bdc0c4;--wr2:#8b8e93;--wr3:#a6a9ad;--wh1:#b3b6ba;--wh2:#6f7276;--hornic:#3a3d41}
+body[data-skin=classic]{--wr1:#f1e6ca;--wr2:#b9a97d;--wr3:#dccda2;--wh1:#eadfc3;--wh2:#9d8e68;--hornic:#5a4d33}
+.plate{box-shadow:inset 0 0 0 1px #30363d,inset 0 2px 0 rgba(255,255,255,.07),inset 0 -30px 50px rgba(0,0,0,.35),0 0 0 3px #1b1c1e,0 0 0 7px #a5a8ac,0 0 0 8px #4a4d51,0 12px 28px rgba(0,0,0,.6)}
+body[data-skin=classic] .plate{box-shadow:inset 0 0 0 1px #5b6269,inset 0 2px 0 #fff,0 0 0 3px #2a2e33,0 12px 28px rgba(0,0,0,.7)}
+.rkr{transform:perspective(170px) rotateX(-9deg)}
+.rkr.on{transform:perspective(170px) rotateX(9deg)}
+.tlcol{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:6px;padding:8px 5px;border-radius:12px;background:linear-gradient(180deg,#07080a,#111316);box-shadow:inset 0 0 12px #000,0 0 0 2px #1a1c1f,0 0 0 3px #8a9299}
+.tl{display:grid;place-items:center;border-radius:6px;background:#0d0f12;color:#2c3238;box-shadow:inset 0 0 5px #000,0 1px 0 rgba(255,255,255,.1);transition:.1s}
+.tl .ic{width:18px;height:18px;opacity:1}
+.tl.on{color:var(--lc);background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.12),#0d0f12 80%);box-shadow:inset 0 0 6px #000,0 0 10px var(--lc)}
+.tl.on .ic{filter:drop-shadow(0 0 4px var(--lc))}
+#shade{position:absolute;inset:0;z-index:50;pointer-events:none;opacity:0;transition:opacity .5s;border-radius:24px;background:radial-gradient(900px 520px at 50% 45%,rgba(0,0,10,.5),rgba(0,0,6,.84))}
+body.night #shade{opacity:1}
+.gg,.lcdw,.tlcol{z-index:60}
+.ctl{position:relative;z-index:60}
+.gt{position:relative;z-index:60}
+.rb,.rscr{z-index:60}
+body.night .gg{filter:brightness(.62)}
+body.night .gf{filter:brightness(1.6)}
+body.night .tk{stroke:#ffd9a6;filter:drop-shadow(0 0 2px rgba(255,190,110,.8))}
+body.night .lbl{fill:#ffe2b8;filter:drop-shadow(0 0 3px rgba(255,170,90,.9))}
+body.night .nm{fill:#e7b97e}
+body.night .needle polygon{fill:#ff5a1f;filter:drop-shadow(0 0 5px #ff5a1f)}
+body.night .ctl{filter:brightness(.8)}
+body.night .el,body.night .gt{color:#ffd9a6;text-shadow:0 0 5px rgba(255,170,90,.8)}
+/* ajustes y aviso */
+#panel{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;background:#10141a;border-top:1px solid #2a3541;border-radius:18px 18px 0 0;
+  padding:16px 18px 22px;max-width:560px;margin:0 auto;box-shadow:0 -10px 40px rgba(0,0,0,.8);
+  max-height:calc(100vh - 8px);max-height:calc(100dvh - 8px);overflow-y:auto;overscroll-behavior:contain}
+#panel h3{letter-spacing:.2em;font-size:15px;margin-bottom:4px;color:#e6ecf2}
+#panel label.f{display:block;margin:11px 0 4px;color:#8795a3;font-size:13px;letter-spacing:.1em}
+#panel input[type=text]{width:100%;padding:9px;background:#0a0e13;border:1px solid #2b3641;color:#eaf0f5;border-radius:8px;font:15px ui-monospace,monospace}
+#panel .r{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:15px}
+#panel .r label{display:flex;gap:6px;align-items:center}
+#panel .btns{display:flex;gap:10px;margin-top:16px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:40;
+  background:#0d141b;border:1px solid #33556a;color:#e6f2fb;padding:8px 18px;border-radius:10px;font-weight:700;letter-spacing:.14em;font-size:14px;transition:.18s;text-transform:uppercase}
+#toast.show{opacity:1;transform:translateX(-50%)}
+
+/* ---- integración ATS Dash ---- */
+a.hb{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+#panel .probe{min-height:18px;margin-top:8px;font-size:12.5px;letter-spacing:.04em;color:#9fb0c2}
+#panel .probe.ok{color:#6fe39a}#panel .probe.bad{color:#ff9b8a}
+#panel .panel-link{margin:12px 0 0;text-align:center;font-size:13px;letter-spacing:.08em}
+#panel .panel-link a{color:#ffd27a;text-decoration:none}
+#dotTx{font:700 11px "Barlow Condensed",sans-serif;letter-spacing:.14em;color:#77828e;margin:0 5px 0 0}
+#dotTx[data-k=ok]{color:#5fd487}#dotTx[data-k=warn]{color:#ffc766}#dotTx[data-k=err]{color:#ff8f7c}
+@media (max-width:700px){#dotTx{display:none}}
+#rotate{display:none;position:fixed;inset:0;z-index:100;background:#05070a;place-items:center;text-align:center;padding:28px}
+#rotate .rot-ico{font-size:64px;color:#e8a317;line-height:1}
+#rotate b{display:block;margin:12px 0 6px;font-size:26px;letter-spacing:.12em}
+#rotate p{margin:0 0 18px;color:#8b97a4}
+#rotate a{color:#ffd27a;font-weight:700}
+@media (orientation:portrait) and (max-width:760px){#rotate{display:grid}}
+@media (max-width:980px){
+  #bar{gap:5px;padding:0 6px}
+  .nv{padding:6px 10px;font-size:12px;letter-spacing:.12em}
+  .hb{padding:6px 8px;font-size:11px;letter-spacing:.06em}
+  #classicBtn{display:none}
+}
+</style>
 </head>
-<body>
-<div id="app" class="app">
-  <header class="topbar">
-    <div class="id">
-      <span id="dot" class="dot" aria-hidden="true"></span>
-      <div class="id-text"><b id="t-name">ATS Dash</b><small id="t-sub">Tablero de cabina</small></div>
-    </div>
-    <div class="gclock" id="gclock" title="Hora del juego">--:--</div>
-    <div class="top-right">
-      <span id="conn-label" class="chip">Iniciando…</span>
-      <button id="b-phone" class="iconbtn" title="Conectar celular (QR)" aria-label="Conectar celular" hidden>📱</button>
-      <button id="b-full" class="iconbtn" title="Pantalla completa" aria-label="Pantalla completa"></button>
-      <button id="b-paint" class="iconbtn" title="Pintura del camión" aria-label="Pintura del camión">🎨</button>
-      <button id="b-settings" class="iconbtn" title="Ajustes" aria-label="Ajustes"></button>
-    </div>
-  </header>
-
-  <div id="banner" class="banner" hidden></div>
-
-  <main class="layout">
-    <section class="panel cluster" id="cluster" aria-label="Instrumentos">
-      <div class="cluster-bezel">
-        <div class="big-row">
-          <div class="bigg" id="g-speed"></div>
-          <div class="bigg" id="g-rpm"></div>
-        </div>
-      </div>
-      <div class="lcd" id="lcd">
-        <div class="lcd-gear"><span class="k">MARCHA</span><b id="lcd-gear">N</b></div>
-        <button class="lcd-speed" id="lcd-speed" title="Tocar para cambiar mph / km/h"><b id="lcd-spd">0</b><span id="lcd-unit">MPH</span></button>
-        <div class="limit" id="limit" hidden><span>LÍMITE</span><b id="limit-v">65</b></div>
-        <div class="lcd-info" id="lcd-info"></div>
-      </div>
-      <div class="mini-row" id="mini-row"></div>
-    </section>
-
-    <section class="panel stage" aria-label="Camión">
-      <div class="scene-wrap" id="scene-wrap">
-        <div id="scene-host"></div>
-        <div class="seg" id="view-seg" role="tablist"><button data-view="front" class="on">Frente</button><button data-view="rear">Atrás</button></div>
-        <div class="chip trailer-chip" id="trailer-chip" hidden>Remolque acoplado</div>
-        <div class="chip job-chip" id="job-chip" hidden></div>
-      </div>
-      <div class="tell" id="tell" aria-label="Testigos"></div>
-    </section>
-
-    <section class="panel bank" aria-label="Mandos">
-      <div class="bank-head">
-        <span class="bank-title">Mandos del camión</span>
-        <span class="bank-tag">W900</span>
-      </div>
-      <div class="switches" id="switches"></div>
-    </section>
-
-    <dialog id="dlg-ctl">
-      <div class="dlg-card">
-        <header><h2>Mandos del camión</h2><button type="button" id="ctl-close" class="iconbtn" aria-label="Cerrar">✕</button></header>
-        <div class="groups" id="ctl-groups" role="tablist" aria-label="Grupos de mandos"></div>
-        <div class="acts" id="ctl-grid" aria-live="polite"></div>
-        <p id="ctl-msg" class="test-out" aria-live="polite"></p>
-        <div class="row">
-          <button type="button" id="ctl-bind" class="btn">Asignar teclas</button>
-          <button type="button" id="ctl-refresh" class="btn ghost">Actualizar</button>
-        </div>
-        <p class="foot" id="ctl-foot">Toca un mando para accionarlo. Los que dicen «sin tecla» necesitan que ATS esté cerrado y que pulses «Asignar teclas» (se guarda una copia del archivo).</p>
-      </div>
-    </dialog>
-  </main>
+<body data-skin="modern">
+<div id="bar">
+  <div id="nav"></div>
+  <span id="dot" title="Telemetría"></span><span id="dotTx" aria-live="polite"></span>
+  <a class="hb" id="paintBtn" href="clasico.html?paint=1" title="Pintura del camión">🎨</a>
+  <a class="hb" id="classicBtn" href="clasico.html" title="Panel completo, QR y ajustes">CLÁSICO</a>
+  <button class="hb" id="nightBtn">☾</button><button class="hb" id="skinBtn">ESTILO</button><button class="hb" id="cfgBtn">⚙</button>
 </div>
+<div id="fit"><div id="stage"></div></div>
 
-<dialog id="dlg-scan">
-  <div class="dlg-card">
-    <header><h2>📷 Escanear QR</h2><button type="button" id="scan-close" class="iconbtn" aria-label="Cerrar">✕</button></header>
-    <section>
-      <div class="scan-wrap" id="scan-live" hidden>
-        <video id="scan-video" playsinline muted autoplay></video>
-        <div class="scan-frame"></div>
-      </div>
-      <img id="scan-img" class="scan-img" alt="Foto del QR" hidden>
-      <button type="button" id="scan-shot" class="btn primary">📷 Tomar foto del QR</button>
-      <p id="scan-msg" class="test-out" aria-live="polite">Apunta la cámara al QR que muestra el servidor en el PC.</p>
-      <p class="foot">El QR se genera en el PC: abre <code>http://IP-DEL-PC:8765/qr</code> o pulsa 📱 en el tablero.</p>
-      <p class="foot">Si Chrome pregunta por el acceso a la red local, dale <b>Permitir</b>: es para llegar al relay del PC.</p>
-    </section>
+<div id="panel">
+  <h3>AJUSTES</h3>
+  <label class="f">Relay de ATS Dash (URL del PC)</label>
+  <input type="text" id="inRelay" placeholder="http://192.168.1.30:8765" autocomplete="off" spellcheck="false">
+  <label class="f">Token del relay</label>
+  <input type="text" id="inToken" placeholder="la clave que usa el relay" autocomplete="off" spellcheck="false">
+  <div id="probe" class="probe"></div>
+  <div class="r">
+    <label><input type="radio" name="skin" value="modern"> Plástico gris y madera</label>
+    <label><input type="radio" name="skin" value="classic"> Clásico cromado</label>
   </div>
-</dialog>
-<input id="scan-file" type="file" accept="image/*" capture="environment" hidden>
-<dialog id="dlg-paint">
-  <div class="dlg-card">
-    <header><h2>🎨 Pintura del W900</h2><button id="paint-close" class="iconbtn" aria-label="Cerrar">✕</button></header>
-    <section>
-      <label>Pintura<select id="paint-sel"></select></label>
-      <img id="paint-img" class="paint-img" alt="Diseño actual">
-      <label>Modo
-        <select id="paint-mode">
-          <option value="foto">Foto real (todos los colores)</option>
-          <option value="colores">3 canales + colores</option>
-        </select>
-      </label>
-      <label>Imagen nueva (cualquier foto/PNG)<input id="paint-file" type="file" accept="image/*"></label>
-      <div id="paint-colors" class="colors4">
-        <label>Base<input id="paint-c-base" type="color"></label>
-        <label>Canal R<input id="paint-c-r" type="color"></label>
-        <label>Canal G<input id="paint-c-g" type="color"></label>
-        <label>Canal B<input id="paint-c-b" type="color"></label>
-      </div>
-      <details class="how">
-        <summary>Ajustar la imagen</summary>
-        <label>Encaje<select id="paint-fit"><option value="cubrir">Cubrir (recorta)</option><option value="contener">Contener (bordes negros)</option></select></label>
-        <label>Zoom <b id="paint-zoom-v">1.00</b><input id="paint-zoom" type="range" min="0.5" max="3" step="0.05" value="1"></label>
-        <label>Desplazar X <b id="paint-ox-v">0.00</b><input id="paint-ox" type="range" min="-0.5" max="0.5" step="0.01" value="0"></label>
-        <label>Desplazar Y <b id="paint-oy-v">0.00</b><input id="paint-oy" type="range" min="-0.5" max="0.5" step="0.01" value="0"></label>
-      </details>
-      <div class="row">
-        <button id="paint-view" class="btn">Ver diseño</button>
-        <button id="paint-apply" class="btn primary">Aplicar</button>
-      </div>
-      <details class="how" id="paint-new">
-        <summary>➕ Añadir una pintura nueva</summary>
-        <label>Nombre en el juego<input id="paint-new-name" maxlength="40" placeholder="Mi diseño"></label>
-        <p class="foot">Se crea con la imagen y los colores elegidos arriba. Si no hay imagen, usa la máscara base.</p>
-        <button id="paint-create" class="btn">Crear pintura</button>
-      </details>
-      <div class="row">
-        <button id="paint-reset" class="btn ghost">Restaurar original</button>
-        <button id="paint-del" class="btn ghost danger">Eliminar</button>
-      </div>
-      <p id="paint-msg" class="test-out" aria-live="polite"></p>
-      <p class="foot">La vista previa es inmediata. ATS monta los mods al arrancar: para verlo en el camión hay que cerrarlo y abrirlo (no se recarga en caliente).</p>
-    </section>
+  <div class="r">
+    <label><input type="radio" name="un" value="mph"> mph · °F</label>
+    <label><input type="radio" name="un" value="kmh"> km/h · °C</label>
   </div>
-</dialog>
+  <div class="r">
+    <label><input type="checkbox" id="inDemo"> Modo demo</label>
+    <label><input type="checkbox" id="inKeysShow"> Mostrar teclas</label>
+    <label><input type="checkbox" id="inSound"> Sonido de clic</label>
+    <label><input type="checkbox" id="inCab"> Relé y aire de cabina</label>
+    <label><input type="checkbox" id="inHorn"> Claxon en esta pantalla</label>
+  </div>
+  <div class="btns"><button class="hb" id="save">GUARDAR</button><button class="hb" id="probeBtn">PROBAR</button><button class="hb" id="close">CERRAR</button></div>
+  <p class="panel-link"><a id="panelClasic" href="clasico.html">Panel completo, pintura y QR →</a></p>
+</div>
+<div id="toast"></div>
+<div id="rotate"><div><div class="rot-ico">⟳</div><b>Gira el teléfono</b><p>La cabina está diseñada para pantalla horizontal.</p><a id="rotateClasic" href="clasico.html">Usar el panel clásico</a></div></div>
 
-<dialog id="dlg">
-  <form method="dialog" class="dlg-card" id="dlg-form">
-    <header><h2>Ajustes</h2><button value="close" class="iconbtn" aria-label="Cerrar">✕</button></header>
+<script>
+/* ================= Configuración ================= */
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('atsc_'+k);return v===null?d:v}catch(e){return d}},
+             set(k,v){try{localStorage.setItem('atsc_'+k,v)}catch(e){}}};
+const q=new URLSearchParams(location.search);
+const oldGet=k=>{try{const v=localStorage.getItem('atsdash.'+k);return v===null?null:JSON.parse(v)}catch(e){return null}};
+const normRelay=u=>{u=(u||'').trim().replace(/\/+$/,'');if(!u)return'';if(!/^https?:\/\//i.test(u))u='http://'+u;return u};
+const defRelay=(location.port==='8765'&&/^https?:$/.test(location.protocol))?location.origin:'';
+const cfg={
+  relay:normRelay(q.get('relay'))||normRelay(store.get('relay'))||normRelay(oldGet('url'))||defRelay,
+  token:q.get('token')||store.get('token')||oldGet('token')||'',
+  demo:q.has('demo')?q.get('demo')!=='0':store.get('demo','0')==='1',
+  showKeys:store.get('showKeys','0')==='1',
+  sound:store.get('sound','1')==='1',
+  skin:q.get('skin')||store.get('skin','modern'),
+  units:q.get('units')||oldGet('units')||store.get('units','mph'),
+  scene:store.get('scene','main'),
+  night:store.get('night','0')==='1',
+  cab:store.get('cab','1')==='1',
+  hornSnd:store.get('hornSnd','0')==='1'
+};
+const api=p=>{const b=cfg.relay+p;return cfg.token?b+(p.includes('?')?'&':'?')+'token='+encodeURIComponent(cfg.token):b};
+// El panel clásico (pintura, QR, ajustes) lee la configuración con otro prefijo:
+// la escribimos también aquí para que ambos paneles compartan conexión.
+if(cfg.relay){try{localStorage.setItem('atsdash.url',JSON.stringify(cfg.relay));localStorage.setItem('atsdash.token',JSON.stringify(cfg.token));localStorage.setItem('atsdash.units',JSON.stringify(cfg.units))}catch(e){}}
+const mixed=u=>location.protocol==='https:'&&/^http:\/\//i.test(u||'');
+function pageLink(file,extra={}){
+  const q=new URLSearchParams(extra);
+  if(cfg.relay)q.set('relay',cfg.relay);
+  if(cfg.token)q.set('token',cfg.token);
+  const s=q.toString();return file+(s?'?'+s:'');
+}
 
-    <section>
-      <h3>Conexión con tu PC</h3>
-      <div class="row" id="scan-row" hidden>
-        <button type="button" id="b-scan" class="btn">📷 Escanear QR del servidor</button>
-      </div>
-      <label>URL del relay (IP local o HTTPS)
-        <input id="in-url" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="http://192.168.1.30:8765">
-      </label>
-      <label>Token (clave)
-        <span class="pw"><input id="in-token" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="la misma que usaste con --token"><button type="button" id="b-eye" class="mini-btn">ver</button></span>
-      </label>
-      <div class="row" id="discover-row" hidden>
-        <button type="button" id="b-discover" class="btn">📡 Buscar relay en la red</button>
-      </div>
-      <select id="sel-discovered" hidden aria-label="Relays encontrados"></select>
-      <p id="discover-out" class="test-out" aria-live="polite"></p>
-      <p id="mixed-warn" class="warn" hidden>⚠ Esta página es HTTPS y esa URL es HTTP: el navegador la bloquea. Usa el túnel HTTPS (<code>relay/iniciar_relay.sh</code>).</p>
-      <div class="row">
-        <button type="button" id="b-test" class="btn">Probar conexión</button>
-        <button type="button" id="b-connect" class="btn primary">Guardar y conectar</button>
-      </div>
-      <p id="test-out" class="test-out" aria-live="polite"></p>
-      <div class="row">
-        <button type="button" id="b-forget" class="btn ghost">Olvidar conexión</button>
-      </div>
-    </section>
+/* ================= Comandos y teclas (editar aquí) ================= */
+// [id, etiqueta, tecla, mantener-presionado]
+const CMD={};
+[
+['leftTurn','IZQUIERDA','['],['rightTurn','DERECHA',']'],['hazard','EMERGENCIA','F'],['turnOff','APAGAR GUIÑOS','relay'],
+['lights','LUCES','L'],['lightsOff','APAGAR','L'],['lightsPos','POSICIÓN','L'],['lightsLow','BAJAS','L'],['lightsHigh','LARGAS','K'],
+['beacon','BALIZA','O'],['cabinLight','LUZ CABINA','ALT DER + F17'],
+['parkBrake','FRENO MANO','ESPACIO'],['trailerBrake','FRENO REMOLQUE','-'],['trailerParkBrake','MANO REMOLQUE',','],
+['engineBrake','FRENO MOTOR','B'],['engBrkUp','MOTOR +','.'],['engBrkDown','MOTOR −','/'],['engBrkAuto','MOTOR AUTO','\\'],
+['retUp','RETARDER +',';'],['retDown','RETARDER −',"'"],['retAuto','RETARDER AUTO','ALT DER + F13'],
+['winLOpen','VENT. IZQ. ABRE','F13'],['winLClose','VENT. IZQ. CIERRA','F14'],['winROpen','VENT. DER. ABRE','F15'],['winRClose','VENT. DER. CIERRA','F16'],
+['visLUp','PARASOL IZQ. SUBE','F17'],['visLDown','PARASOL IZQ. BAJA','F18'],['visRUp','PARASOL DER. SUBE','F19'],['visRDown','PARASOL DER. BAJA','F20'],
+['wipers','LIMPIAS','P'],['wip0','LIMP. 0','ALT IZQ + ,'],['wip1','LIMP. 1','ALT IZQ + .'],['wip2','LIMP. 2','ALT IZQ + /'],
+['wip3','LIMP. 3','ALT IZQ + \\'],['wip4','LIMP. 4',null],['wipBack','LIMP. ATRÁS',null],
+['engine','MOTOR','E'],['ignOn','ENCENDIDO','ALT IZQ + F16'],['ignOff','APAGADO','ALT IZQ + F17'],['start','ARRANCAR','ALT IZQ + F18'],
+['gearUp','SUBIR','MAYÚS IZQ'],['gearDown','BAJAR','CTRL IZQ'],['neutral','NEUTRAL','ALT IZQ + F19'],['reverse','REVERSA','ALT IZQ + F20'],
+['drive','DRIVE','ALT IZQ + -'],['diffLock','DIFERENCIAL','V'],
+['liftAxle','LEVANTAR EJE','U'],['trailerAxle','EJE REMOLQUE','ALT DER + .'],
+['suspFUp','SUSP. DEL. SUBE','ALT DER + F18'],['suspFDown','SUSP. DEL. BAJA','ALT DER + F19'],
+['suspRUp','SUSP. TRAS. SUBE','ALT DER + F20'],['suspRDown','SUSP. TRAS. BAJA','ALT DER + -'],
+['suspTUp','SUSP. REM. SUBE','ALT DER + /'],['suspTDown','SUSP. REM. BAJA','ALT DER + \\'],['suspNormal','SUSP. NORMAL','ALT DER + ,'],
+['axleFwd','EJE ADELANTE','ALT IZQ + F13'],['axleBack','EJE ATRÁS','ALT IZQ + F14'],['axleManual','EJE MANUAL','ALT IZQ + F15'],
+['cruise','CRUCERO','C'],['cruiseUp','CRUCERO +','ALT DER + F14'],['cruiseDown','CRUCERO −','ALT DER + F15'],['cruiseResume','REANUDAR','ALT DER + F16'],
+['couple','ACOPLAR','T'],['horn','CLAXON','H',1],['airHorn','AIRE','N',1],['lightHorn','LUCES+CLAXON','J',1],
+['park','APARCAR','Q'],['mirrors','ESPEJOS','F2'],['hud','HUD','F3'],['map','MAPA','M'],['radio','RADIO','R'],
+['pause','PAUSA','PAUSA'],['capture','CAPTURA','F10'],['photo','MODO FOTO','=']
+].forEach(([id,l,k,h])=>CMD[id]={l,k,hold:!!h});
 
-    <section>
-      <h3>Preferencias</h3>
-      <div class="opt"><span>Unidades</span>
-        <div class="seg small" id="seg-units"><button type="button" data-u="mph">mph · °F · gal</button><button type="button" data-u="kmh">km/h · °C · L</button></div></div>
-      <div class="opt"><span>Frecuencia de actualización</span>
-        <select id="sel-rate"><option value="250">Rápida (250 ms)</option><option value="400">Normal (400 ms)</option><option value="700">Ahorro (700 ms)</option><option value="1200">Lenta (1,2 s)</option></select></div>
-      <label class="opt chk"><span>Sonido de direccionales (tic-tac)</span><input type="checkbox" id="chk-sound"></label>
-      <label class="opt chk"><span>Mantener pantalla encendida</span><input type="checkbox" id="chk-wake"></label>
-      <label class="opt chk"><span>Vibrar al pulsar</span><input type="checkbox" id="chk-vib"></label>
-    </section>
+/* ===== puente con el catálogo real del relay ===== */
+const ACT={
+  leftTurn:'lblinker',rightTurn:'rblinker',hazard:'flasher4way',turnOff:'blinkoff',
+  lights:'light',lightsOff:'lightoff',lightsPos:'lightpark',lightsLow:'lighton',lightsHigh:'hblight',
+  beacon:'beacon',cabinLight:'cabinlight',
+  parkBrake:'parkingbrake',trailerBrake:'trailerbrake',trailerParkBrake:'handbrake',
+  engineBrake:'motorbrake',engBrkUp:'engbrakeup',engBrkDown:'engbrakedwn',engBrkAuto:'engbrakeauto',
+  retUp:'retarderup',retDown:'retarderdown',retAuto:'retarderauto',
+  winLOpen:'lwinopen',winLClose:'lwinclose',winROpen:'rwinopen',winRClose:'rwinclose',
+  visLUp:'winlshadeup',visLDown:'winlshadedwn',visRUp:'winrshadeup',visRDown:'winrshadedwn',
+  wipers:'wipers',wip0:'wipers0',wip1:'wipers1',wip2:'wipers2',wip3:'wipers3',wip4:'wipers4',wipBack:'wipersback',
+  engine:'engine',ignOn:'ignitionon',ignOff:'ignitionoff',start:'ignitionstrt',
+  gearUp:'gearup',gearDown:'geardown',neutral:'gear0',reverse:'gearreverse',drive:'geardrive',
+  diffLock:'diflock',liftAxle:'liftaxle',trailerAxle:'liftaxlet',
+  suspFUp:'frontsuspup',suspFDown:'frontsuspdwn',suspRUp:'rearsuspup',suspRDown:'rearsuspdwn',
+  suspTUp:'trlrsuspup',suspTDown:'trlrsuspdwn',suspNormal:'suspreset',
+  axleFwd:'slideaxlefwd',axleBack:'slideaxlebwd',axleManual:'slideaxleman',
+  cruise:'cruiectrl',cruiseUp:'cruiectrlinc',cruiseDown:'cruiectrldec',cruiseResume:'cruiectrlres',
+  couple:'attach',horn:'horn',airHorn:'airhorn',lightHorn:'lighthorn',
+  park:'quickpark',mirrors:'showmirrors',hud:'showhud',map:'navmap',radio:'radio',
+  pause:'pause',capture:'screenshot',photo:'photo_mode'
+};
+function keyLabel(k){
+  return String(k).replace(/Alt_R/g,'Alt der').replace(/Alt_L/g,'Alt izq').replace(/\+/g,' + ').toUpperCase();
+}
 
-    <details class="how">
-      <summary>¿Cómo conecto la app a mi juego?</summary>
-      <ol>
-        <li>En la PC: copia la carpeta <code>relay/</code> junto a tus scripts y ejecuta <code>./iniciar_relay.sh MI_CLAVE</code>.</li>
-        <li>Instala <code>cloudflared</code> si no lo tienes: el script te dice cómo. Te mostrará una URL <code>https://….trycloudflare.com</code>.</li>
-        <li>Pega esa URL y tu clave aquí y pulsa <b>Guardar y conectar</b>.</li>
-        <li>Abre ATS y reanuda la partida (en pausa el juego ignora las teclas).</li>
-      </ol>
-      <p>Tip: puedes abrir la app con <code>?relay=URL&amp;token=CLAVE</code> para configurarla de un toque (por ejemplo desde un QR).</p>
-    </details>
-    <footer class="foot">ATS Dash · el tablero lee la telemetría real; los botones envían las teclas configuradas en el juego.</footer>
-  </form>
-</dialog>
+/* ================= Iconos ================= */
+const ICON={
+left:'<path d="M10 6l-6 6 6 6M4 12h16"/>',right:'<path d="M14 6l6 6-6 6M20 12H4"/>',
+up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',
+hazard:'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.4"/>',
+lowbeam:'<path d="M12 6c3.3 0 6 2.7 6 6s-2.7 6-6 6z"/><path d="M9 8l-6 2M9 12l-6 2M9 16l-6 2"/>',
+highbeam:'<path d="M12 6c3.3 0 6 2.7 6 6s-2.7 6-6 6z"/><path d="M9 8H3M9 12H3M9 16H3"/>',
+parklights:'<path d="M4 10v4M20 10v4M8 8h8v8H8z"/>',
+beacon:'<path d="M5 18h14M7 18a5 5 0 0 1 10 0M12 7v2M4.5 10l1.5 1M19.5 10l-1.5 1"/>',
+wiper:'<path d="M3 17a10 10 0 0 1 18 0M12 17L7 8"/>',
+power:'<path d="M12 3v8M7 6.5a7 7 0 1 0 10 0"/>',
+park:'<circle cx="12" cy="12" r="5"/><path d="M10.5 15V9h2.5a1.8 1.8 0 0 1 0 3.6h-2.5M4.5 7a8 8 0 0 0 0 10M19.5 7a8 8 0 0 1 0 10"/>',
+speaker:'<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
+couple:'<path d="M3 12a3 3 0 0 1 3-3h3v6H6a3 3 0 0 1-3-3zM21 12a3 3 0 0 0-3-3h-3v6h3a3 3 0 0 0 3-3zM9 12h6"/>',
+gauge:'<path d="M4 16a8 8 0 1 1 16 0M12 16l4-5"/>',
+axle:'<path d="M12 3v9M9 6l3-3 3 3"/><circle cx="12" cy="18" r="3"/>',
+trailer:'<path d="M2 7h13v9H2zM15 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/>',
+susp:'<path d="M9 4h6M12 4v2M8 8l8 2-8 2 8 2-8 2 8 2M9 21h6"/>',
+map:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',
+radio:'<path d="M3 9h18v10H3zM7 9l10-5M8 14h4M16 14h2"/>',
+pause:'<path d="M8 5v14M16 5v14" stroke-width="3"/>',
+camera:'<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13.5" r="3.5"/>',
+hud:'<path d="M3 5h18v11H3zM8 20h8M12 16v4M7 9h6M7 12h10"/>',
+mirror:'<path d="M8 4h9a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H8zM8 4L4 8v8l4 4"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>',
+clock:'<circle cx="12" cy="13" r="7"/><path d="M12 9v4l3 2M9 3h6"/>',
+auto:'<path d="M6 19l6-14 6 14M8.5 14h7"/>',
+x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ebrake:'<path d="M6 7a8 8 0 0 0 0 10M18 7a8 8 0 0 1 0 10M12 8v5M12 16v.4"/>',
+fuel:'<path d="M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M4 20h11M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3M7 8h5"/>',
+air:'<circle cx="12" cy="12" r="7"/><path d="M12 8v5M12 16v.4"/>',
+bat:'<path d="M4 8h16v11H4zM7 8V5h3v3M14 8V5h3v3M7 13h4M15 12v3M13.5 13.5h3"/>',
+oil:'<path d="M3 11l3-1 3 1 6-2 4 2-2 6H7zM19 15c1 1.5 1.5 2.4 1.5 3.2a1.5 1.5 0 0 1-3 0c0-.8.5-1.7 1.5-3.2z"/>'
+};
+const I=n=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[n]||''}</svg>`;
 
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="js/vendor/jsqr.min.js"></script>
-<script type="module" src="js/app.js?v=20"></script>
+/* ================= Relojes (SVG) ================= */
+const NS='http://www.w3.org/2000/svg';
+const sv=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const polar=(r,deg)=>{const a=(deg-90)*Math.PI/180;return [100+r*Math.cos(a),100+r*Math.sin(a)]};
+function makeGauge(host,o){
+  const root=$(host); if(!root) return null;
+  root.innerHTML='';
+  const svg=sv('svg',{viewBox:'0 0 200 200'},root);sv('circle',{cx:100,cy:100,r:92,fill:'none',stroke:'rgba(255,255,255,.14)','stroke-width':1.2},svg);sv('circle',{cx:100,cy:100,r:64,fill:'none',stroke:'rgba(255,255,255,.05)','stroke-width':1},svg);
+  const a0=-135,a1=135,span=a1-a0;
+  const ang=v=>a0+(Math.min(Math.max(v,o.min),o.max)-o.min)/(o.max-o.min)*span;
+  (o.zones||[]).forEach(z=>{
+    const [x1,y1]=polar(88,ang(z.from)),[x2,y2]=polar(88,ang(z.to));
+    sv('path',{d:`M${x1} ${y1} A88 88 0 ${(ang(z.to)-ang(z.from))>180?1:0} 1 ${x2} ${y2}`,class:'redz',stroke:'#ff3b30','stroke-width':5},svg);
+  });
+  const nMinor=o.minor||1;
+  for(let v=o.min;v<=o.max+1e-9;v+=o.step/nMinor){
+    const maj=Math.abs((v-o.min)/o.step-Math.round((v-o.min)/o.step))<1e-6;
+    const [x1,y1]=polar(maj?74:80,ang(v)),[x2,y2]=polar(84,ang(v));
+    sv('line',{x1,y1,x2,y2,class:'tk','stroke-width':maj?2.6:1.1},svg);
+    if(maj){const [tx,ty]=polar(60,ang(v));const t=sv('text',{x:tx,y:ty,class:'lbl','font-size':o.fs||15},svg);t.textContent=o.fmt?o.fmt(v):v}
+  }
+  (o.labels||[]).forEach(l=>{const [tx,ty]=polar(60,ang(l.v));const t=sv('text',{x:tx,y:ty,class:'lbl','font-size':l.fs||17},svg);t.textContent=l.t});
+  const nm=sv('text',{x:100,y:o.nameY??138,class:'nm','font-size':o.nmFs||10},svg);nm.textContent=o.name||'';
+  const dig=o.digital?sv('text',{x:100,y:o.digY??160,class:'dig','font-size':o.digFs||22},svg):null;
+  const g=sv('g',{class:'needle'},svg);
+  sv('polygon',{points:'96.5,100 100,13 103.5,100 102,126 98,126'},g);
+  sv('circle',{cx:100,cy:100,r:9,class:'hub'},svg);
+  return {set(v,txt){g.style.transform=`rotate(${ang(v)}deg)`;if(dig)dig.textContent=txt??Math.round(v)}};
+}
+const gauges={};
+function buildGauges(){
+  const mph=cfg.units==='mph';
+  Object.keys(gauges).forEach(k=>delete gauges[k]);
+  gauges.speed=makeGauge('gSpeed',{min:0,max:mph?100:160,step:mph?10:20,minor:2,name:mph?'MPH':'KM/H',fs:15,digital:true,digFs:30,digY:150,nameY:132});
+  gauges.rpm=makeGauge('gRpm',{min:0,max:3000,step:500,minor:5,name:'RPM × 100',fs:15,fmt:v=>v/100,zones:[{from:2100,to:3000}],nameY:132});
+  gauges.oil=makeGauge('gOil',{min:0,max:100,step:20,minor:2,name:'ACEITE PSI',fs:13,nmFs:11,zones:[{from:0,to:15}],digital:true,digFs:22,digY:160});
+  gauges.water=makeGauge('gWater',{min:mph?100:40,max:mph?260:120,step:mph?40:20,minor:2,name:mph?'AGUA °F':'AGUA °C',fs:13,nmFs:11,zones:[{from:mph?230:110,to:mph?260:120}],digital:true,digFs:22,digY:160});
+  gauges.volt=makeGauge('gVolt',{min:8,max:18,step:2,minor:2,name:'VOLTIOS',fs:13,nmFs:11,zones:[{from:8,to:11.5}],digital:true,digFs:22,digY:160});
+  gauges.fuel=makeGauge('gFuel',{min:0,max:1,step:.25,minor:1,name:'COMBUSTIBLE',fs:13,nmFs:10,fmt:()=>'',labels:[{v:0,t:'E',fs:16},{v:.5,t:'½',fs:13},{v:1,t:'F',fs:16}],zones:[{from:0,to:.12}],digital:true,digFs:20,digY:160});
+  gauges.air=makeGauge('gAir',{min:0,max:150,step:30,minor:3,name:'AIRE PSI',fs:12,nmFs:11,zones:[{from:0,to:60}],digital:true,digFs:22,digY:160});
+  gauges.brk=makeGauge('gBrk',{min:0,max:600,step:100,minor:2,name:mph?'FRENOS °F':'FRENOS °C',fs:11,nmFs:11,zones:[{from:450,to:600}],digital:true,digFs:20,digY:160});
+}
+
+/* ================= Controles ================= */
+const DIAL={wip:{idx:0,n:5,span:120},lit:{idx:0,n:3,span:80}};
+let keyAng=-45;
+const D=id=>`data-cmd="${id}"${CMD[id].hold?' data-mode="hold"':''}`;
+const L=(id,o)=>`<div class="el">${o||CMD[id].l}${cfg.showKeys?`<small>${CMD[id].k||'sin tecla'}</small>`:''}</div>`;
+const Z=(inner,w,h,s)=>`<div style="width:${w*s}px;height:${h*s}px"><div style="width:${w}px;height:${h}px;transform:scale(${s});transform-origin:0 0">${inner}</div></div>`;
+const ctl=(inner,label)=>`<div class="ctl">${inner}<div class="el">${label}</div></div>`;
+const rocker2=(a,b,o={})=>`<div class="rkb"><div class="rk" style="--tint:${o.tint||'#d6dde4'}">
+  <div class="half top" ${D(a)}>${I(o.ia)}<small>${o.ta||''}</small></div>
+  <div class="half bot" ${D(b)}>${I(o.ib)}<small>${o.tb||''}</small></div></div></div>`;
+const C={
+  rocker(id,o={}){
+    if(cfg.skin==='classic') return C.toggle(id,o);
+    const t=o.tint||'#d6dde4';
+    return `<div class="ctl"><div class="rkw"><div class="rkr${o.blink?' blink':''}" ${D(id)} style="--tint:${t}"><i class="ln"></i>${I(o.icon)}</div></div>${L(id,o.label)}</div>`;
+  },
+  toggle(id,o={}){
+    const lamp=o.lamp||((o.tint&&o.tint!=='#d6dde4')?o.tint:'#ff3b2f');
+    return `<div class="ctl"><div class="tg${o.blink?' blink':''}" ${D(id)} style="--lamp:${lamp};${o.tip?`--tip:${o.tip};`:''}"><i class="jw"></i><i class="nut"></i><i class="lever"></i></div>${L(id,o.label)}</div>`;
+  },
+  cap(id,o={}){
+    const t=o.tint||'#d6dde4';
+    return `<div class="ctl"><div class="bz${o.sq?' sq':''}"><div class="cap${o.ring?' ring':''}${o.sq?' sq':''}${o.blink?' blink':''}" ${D(id)} style="--tint:${t}">${o.text?`<b class="tt">${o.text}</b>`:I(o.icon)}<i class="led"></i></div></div>${L(id,o.label)}</div>`;
+  },
+  hazard(lb){return `<div class="ctl"><div class="hzb"><div class="hz" ${D('hazard')}>${I('hazard')}</div></div>${L('hazard',lb)}</div>`},
+  valve(id,kind,sym,o={}){
+    return `<div class="ctl">${Z(`<div class="knobw ${kind}" ${D(id)}><div class="base"></div><div class="stem"></div><div class="pull"><div class="oct"><span>${sym}</span></div></div></div>`,96,108,o.s||.74)}${L(id,o.label)}</div>`;
+  },
+  pair(a,b,o={}){
+    return `<div class="ctl">${rocker2(a,b,o)}<div class="el">${o.title}${cfg.showKeys?`<small>▲${CMD[a].k||'—'} ▼${CMD[b].k||'—'}</small>`:''}</div></div>`;
+  },
+  lany(){return `<div class="ctl"><div class="lany" ${D('airHorn')}><div class="mnt"></div><div class="pull"><div class="cord"></div><div class="grip"></div></div></div>${L('airHorn','AIRE')}</div>`},
+  dial(name,cmds,labels,knobCmd,label,s){
+    const d=DIAL[name],step=d.span/(d.n-1),a0=-d.span/2;
+    const h=`<div class="dial" data-d="${name}" style="--a:${a0+d.idx*step}deg">`+
+      cmds.map((c,i)=>`<div class="dn${String(labels[i]).length>1?' w':''}${i===d.idx?' cur':''}" ${D(c)} style="--r:${a0+i*step}deg">${labels[i]}</div>`).join('')+
+      `<div class="knob" ${D(knobCmd)}><i></i></div></div>`;
+    return ctl(Z(h,190,170,s),label);
+  },
+  key(s){
+    const h=`<div class="hs" style="--a:${keyAng}deg"><i class="m" style="--r:-45deg">OFF</i><i class="m" style="--r:0deg">ON</i><i class="m" style="--r:45deg">START</i>
+      <div class="key"><i class="head"></i></div><div class="cyl"><i class="slot"></i></div></div>`;
+    const btns=['ignOff','ignOn','start'].map(id=>`<div class="sb" ${D(id)}>${{ignOff:'OFF',ignOn:'ON',start:'START'}[id]}</div>`).join('');
+    return `<div class="ctl">${Z(h,170,170,s)}<div class="el">LLAVE</div></div><div class="kbs">${btns}</div>`;
+  },
+  pad(){
+    const caps=[['reverse','R','#ff7a6a'],['neutral','N','#ffd27a'],['drive','D','#6fe39a']].map(([id,t,c])=>
+      `<div class="padc"><div class="bz sq"><div class="cap sq" ${D(id)} style="--tint:${c}"><b class="tt">${t}</b><i class="led"></i></div></div></div>`).join('');
+    return `<div class="ctl"><div class="pad">${caps}<div class="padc">${rocker2('gearUp','gearDown',{ia:'up',ib:'down',ta:'',tb:''})}</div></div><div class="el">CAMBIO AUTOMÁTICO</div></div>`;
+  },
+  rb(id,icon,label){return `<div class="rb" ${D(id)}><i class="led"></i>${I(icon)}<span>${label||CMD[id].l}</span></div>`}
+};
+
+/* ================= Escenas ================= */
+const P=(x,y,w,h,cls,inner='',st='')=>`<div class="abs ${cls}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${st}">${inner}</div>`;
+const grp=(t,items,st='')=>`<div class="grp" style="${st}"><div class="gt">${t}</div><div class="gc">${items.join('')}</div></div>`;
+const mm=t=>t.replace(/(\d*\.?\d*)fr/g,'minmax(0,$1fr)');
+const plate=(x,y,w,h,cols,rows,groups,cls='')=>P(x,y,w,h,'plate '+cls,`<div class="pg" style="grid-template-columns:${mm(cols)};grid-template-rows:${mm(rows)}">${groups.join('')}</div>`);
+const GREEN='#46d36e',BLUE='#9fd8ff',AMB='#ffb23e';
+const upDn=(a,b,t)=>C.pair(a,b,{title:t,ia:'up',ib:'down',ta:'',tb:''});
+const winP=(s,t)=>C.pair('win'+s+'Close','win'+s+'Open',{title:t,ia:'up',ib:'down',ta:'CIERRA',tb:'ABRE'});
+const visP=(s,t)=>C.pair('vis'+s+'Up','vis'+s+'Down',{title:t,ia:'up',ib:'down',ta:'SUBE',tb:'BAJA'});
+
+const LAMPS=[['left','left','#37e06b'],['right','right','#37e06b'],['low','lowbeam','#37e06b'],['high','highbeam','#3aa0ff'],['park','park','#ff3b30'],['mbrk','ebrake','#ffb23e'],['cruise','gauge','#37e06b'],['ret','clock','#ffb23e'],['fuel','fuel','#ffb23e','b'],['air','air','#ff3b30','b'],['bat','bat','#ff3b30'],['oil','oil','#ff3b30','b']];
+const lampHTML=()=>LAMPS.map(([id,ic,c,b])=>`<div class="tl${b?' blink':''}" data-lamp="${id}" style="--lc:${c}">${I(ic)}</div>`).join('');
+
+function wheelSVG(){
+  return `<svg viewBox="0 0 440 440"><defs>
+   <filter id="lea" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="2" seed="3" result="n"/>
+    <feDiffuseLighting in="n" lighting-color="#fff" surfaceScale="1.3" result="l"><feDistantLight azimuth="235" elevation="62"/></feDiffuseLighting>
+    <feComposite in="l" in2="SourceGraphic" operator="in" result="lt"/><feBlend in="lt" in2="SourceGraphic" mode="multiply"/></filter>
+   <linearGradient id="rimg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wr1)"/><stop offset=".5" style="stop-color:var(--wr2)"/><stop offset="1" style="stop-color:var(--wr3)"/></linearGradient>
+   <radialGradient id="hubg" cx=".38" cy=".3"><stop offset="0" style="stop-color:var(--wh1)"/><stop offset="1" style="stop-color:var(--wh2)"/></radialGradient>
+   <linearGradient id="spec" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+   <g filter="url(#lea)">
+    <circle cx="220" cy="220" r="188" fill="none" stroke="url(#rimg)" stroke-width="44"/>
+    <g stroke="url(#rimg)" stroke-width="48" stroke-linecap="round"><path d="M64 258L176 232"/><path d="M376 258L264 232"/><path d="M220 290V396"/></g>
+    <circle cx="220" cy="224" r="88" fill="url(#hubg)"/></g>
+   <circle cx="220" cy="220" r="210" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
+   <circle cx="220" cy="220" r="166" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
+   <circle cx="220" cy="220" r="188" fill="none" stroke="rgba(40,40,40,.35)" stroke-width="1.6" stroke-dasharray="5 6"/>
+   <path d="M66 112A188 188 0 0 1 156 43" fill="none" stroke="url(#spec)" stroke-width="12" stroke-linecap="round" opacity=".7"/>
+   <circle cx="220" cy="224" r="70" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="2"/></svg>`;
+}
+
+const SC={
+main(){
+  const gg=(id,x,y,s)=>P(x,y,s,s,'',`<div class="gg"><div class="gf" id="${id}"></div></div>`);
+  const wood=P(352,66,904,282,'wood',
+    gg('gOil',20,28,100)+gg('gWater',124,28,100)+gg('gVolt',20,150,100)+gg('gFuel',124,150,100)+gg('gSpeed',236,24,236)+P(478,24,56,236,'tlcol',lampHTML())+gg('gRpm',540,24,236)+gg('gAir',790,28,100)+gg('gBrk',790,150,100));
+  const lcd=P(28,76,300,186,'lcdw',`<div class="clk" id="iClock">--:--</div>
+    <div class="lr"><span class="big" id="iGear">N</span><span class="big" id="iSpd">0</span><span id="iUnit">mph</span></div>
+    <div class="bar"><i id="iFuelBar"></i></div>
+    <div class="ls"><span id="iCruise">CRUCERO --</span><span id="iLimit">LÍMITE --</span></div>
+    <div class="ls"><span id="iOdo">ODO 0</span><span id="iRange">AUT. --</span></div>
+    <div class="ls"><span id="iDst">DEST --</span><span id="iEta">ETA --</span></div>`);
+  const wheel=P(-70,262,450,450,'wheel',wheelSVG())+
+    P(67,403,176,176,'hornpad',`<div style="width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:var(--nz-dark),radial-gradient(circle at 35% 25%,var(--wh1),var(--wh2));box-shadow:inset 0 2px 3px rgba(255,255,255,.2),inset 0 -8px 14px rgba(0,0,0,.6)"><div style="color:var(--hornic);opacity:.8">${I('speaker').replace('class="ic"','style="width:56px;height:56px"')}</div></div>`,'').replace('class="abs hornpad"',`class="abs hornpad" ${D('horn')}`);
+  const lower=plate(352,358,904,350,'repeat(4,1fr)','1fr 1fr',[
+    grp('Direccionales',[C.cap('leftTurn',{icon:'left',tint:GREEN,label:'IZQ.'}),C.hazard('EMERG.'),C.cap('rightTurn',{icon:'right',tint:GREEN,label:'DER.'})]),
+    grp('Luces',[C.dial('lit',['lightsOff','lightsPos','lightsLow'],['OFF','POS','LOW'],'lights','FAROS',.44),C.rocker('lightsHigh',{icon:'highbeam',tint:'#5aa8ff'}),C.toggle('beacon',{tint:AMB})]),
+    grp('Limpias',[C.dial('wip',['wip0','wip1','wip2','wip3','wip4'],[0,1,2,3,4],'wipers','LIMPIAS',.62),C.cap('wipBack',{icon:'wiper',label:'ATRÁS'})]),
+    grp('Encendido',[C.key(.4),C.cap('engine',{icon:'power',tint:AMB,ring:1})]),
+    grp('Frenos',[C.valve('parkBrake','y','P',{label:'F. MANO'}),C.valve('trailerParkBrake','r','T',{label:'MANO REM.'}),C.toggle('engineBrake',{tint:AMB,label:'F. MOTOR'})]),
+    grp('Crucero',[C.cap('cruise',{icon:'gauge',tint:GREEN}),C.pair('cruiseUp','cruiseDown',{title:'VEL.',ia:'plus',ib:'minus',ta:'',tb:''}),C.cap('cruiseResume',{icon:'gauge',label:'REANUDAR'})]),
+    grp('Remolque',[C.cap('couple',{icon:'couple',tint:BLUE}),C.cap('trailerBrake',{icon:'trailer',label:'F. REM.'}),C.toggle('diffLock',{tint:AMB,label:'DIFER.'})]),
+    grp('Cambio',[C.pad()])
+  ],'nw');
+  return P(0,0,1280,62,'visor')+lcd+wheel+wood+lower;
+},
+techo(){
+  return plate(120,50,1040,620,'1.6fr 1fr 1fr','1fr',[
+    grp('Luces y auxiliares',[
+      C.toggle('lights',{tint:BLUE}),C.toggle('lightsOff',{tint:'#ff7a6a'}),C.toggle('lightsPos',{tint:BLUE}),C.toggle('lightsLow',{tint:BLUE}),
+      C.toggle('lightsHigh',{tint:'#5aa8ff'}),C.toggle('beacon',{tint:AMB}),C.toggle('cabinLight',{tint:'#ffe9a8'}),C.toggle('turnOff',{tint:GREEN})]),
+    grp('Parasoles',[visP('L','IZQUIERDO'),visP('R','DERECHO')]),
+    grp('Bocinas',[C.lany(),C.cap('lightHorn',{icon:'speaker',tint:'#ffd27a'}),C.cap('horn',{icon:'speaker',tint:'#ffd27a'})])
+  ],'big');
+},
+puerta(){
+  return P(90,40,1100,650,'door')+
+    P(150,70,980,270,'glass')+
+    plate(220,370,840,290,'repeat(5,1fr)','1fr',[
+      grp('Ventana izq.',[winP('L','IZQUIERDA')]),grp('Ventana der.',[winP('R','DERECHA')]),
+      grp('Parasol izq.',[visP('L','IZQUIERDO')]),grp('Parasol der.',[visP('R','DERECHO')]),
+      grp('Espejos',[C.cap('mirrors',{icon:'mirror',tint:BLUE})])
+    ],'big');
+},
+consola(){
+  return plate(60,50,1160,640,'repeat(4,1fr)','1fr 1fr',[
+    grp('Freno de mano',[C.valve('parkBrake','y','P',{s:.9}),C.valve('trailerParkBrake','r','T',{s:.9}),C.cap('trailerBrake',{icon:'trailer'})]),
+    grp('Freno motor',[C.toggle('engineBrake',{tint:AMB}),C.pair('engBrkUp','engBrkDown',{title:'NIVEL',ia:'plus',ib:'minus',ta:'',tb:''}),C.cap('engBrkAuto',{icon:'auto'})]),
+    grp('Retarder',[C.pair('retUp','retDown',{title:'NIVEL',ia:'plus',ib:'minus',ta:'',tb:''}),C.cap('retAuto',{icon:'clock'})]),
+    grp('Diferencial',[C.toggle('diffLock',{tint:AMB}),C.cap('liftAxle',{icon:'axle'})]),
+    grp('Ejes',[C.cap('trailerAxle',{icon:'trailer'}),C.cap('axleFwd',{icon:'up'}),C.cap('axleBack',{icon:'down'}),C.cap('axleManual',{icon:'axle'})]),
+    grp('Suspensión',[upDn('suspFUp','suspFDown','DELANTERA'),upDn('suspRUp','suspRDown','TRASERA'),upDn('suspTUp','suspTDown','REMOLQUE'),C.cap('suspNormal',{icon:'susp'})],'grid-column:span 2'),
+    grp('Crucero',[C.cap('cruise',{icon:'gauge',tint:GREEN}),C.pair('cruiseUp','cruiseDown',{title:'VEL.',ia:'plus',ib:'minus',ta:'',tb:''}),C.cap('cruiseResume',{icon:'gauge',label:'REANUDAR'})])
+  ],'big');
+},
+radio(){
+  return P(190,100,900,480,'radio',
+    `<div class="rscr"><div class="rl" id="rTime">--:--</div><div class="rm">CANAL 19 · <span id="rSpd">0</span> <span id="rU">mph</span></div></div>
+     <div class="rbs">${[['radio','radio'],['map','map'],['hud','hud'],['mirrors','mirror'],['capture','camera'],['photo','camera'],['pause','pause'],['park','park']].map(([id,ic])=>C.rb(id,ic)).join('')}</div>
+     <div class="rfoot"><div class="dkw"><div class="dk"><i></i></div>VOL</div><div class="rgrille"></div><div class="dkw"><div class="dk" style="transform:rotate(60deg)"><i></i></div>SQL</div></div>`);
+}
+};
+const SCENES=[['main','Tablero'],['techo','Techo'],['puerta','Puerta'],['consola','Consola'],['radio','Radio']];
+
+/* ================= Estado de testigos ================= */
+const MAP={
+ leftTurn:S=>S.blinkerLeftOn, rightTurn:S=>S.blinkerRightOn, hazard:S=>S.blinkerLeftOn&&S.blinkerRightOn,
+ lightsPos:S=>S.lightsParkingOn, lightsLow:S=>S.lightsBeamLowOn, lightsHigh:S=>S.lightsBeamHighOn,
+ lights:S=>(S.lightsParkingOn===undefined&&S.lightsBeamLowOn===undefined)?undefined:(S.lightsParkingOn||S.lightsBeamLowOn),
+ beacon:S=>S.lightsBeaconOn, parkBrake:S=>S.parkBrakeOn, engineBrake:S=>S.motorBrakeOn, cruise:S=>S.cruiseControlOn,
+ engine:S=>S.engineOn, couple:S=>S.trailerAttached,
+ reverse:S=>S.displayedGear===undefined?undefined:S.displayedGear<0,
+ neutral:S=>S.displayedGear===undefined?undefined:S.displayedGear===0,
+ drive:S=>S.displayedGear===undefined?undefined:S.displayedGear>0
+};
+let lastS={}, lastElec, lastLit, startT=null;
+let bulbOn=false,lastBl,lastPark;
+const LM={left:S=>S.blinkerLeftOn,right:S=>S.blinkerRightOn,low:S=>S.lightsBeamLowOn,high:S=>S.lightsBeamHighOn,park:S=>S.parkBrakeOn,mbrk:S=>S.motorBrakeOn,cruise:S=>S.cruiseControlOn,ret:S=>(S.retarderBrake||0)>0,fuel:S=>S.fuelWarningOn,air:S=>S.airPressureWarningOn||S.airPressureEmergencyOn,bat:S=>S.batteryVoltageWarningOn,oil:S=>S.oilPressureWarningOn};
+function bulbTest(){bulbOn=true;snd('clack');setTimeout(()=>{bulbOn=false;applyState(lastS)},2200)}
+function setKey(a){keyAng=a;document.querySelectorAll('.hs').forEach(e=>e.style.setProperty('--a',a+'deg'))}
+function setDial(name,i){
+  const d=DIAL[name];d.idx=i;const step=d.span/(d.n-1);
+  document.querySelectorAll(`.dial[data-d="${name}"]`).forEach(e=>{
+    e.style.setProperty('--a',(-d.span/2+i*step)+'deg');
+    e.querySelectorAll('.dn').forEach((n,k)=>n.classList.toggle('cur',k===i));
+  });
+}
+function applyState(S){
+  lastS=S;
+  document.querySelectorAll('[data-lamp]').forEach(e=>{const f=LM[e.dataset.lamp];e.classList.toggle('on',bulbOn||!!(f&&f(S)))});
+  const bl=!!(S.blinkerLeftOn||S.blinkerRightOn);if(lastBl!==undefined&&bl!==lastBl)snd(bl?'tick':'tock');lastBl=bl;
+  if(S.parkBrakeOn!==undefined){const pk=!!S.parkBrakeOn;if(lastPark!==undefined&&pk!==lastPark)snd('hiss');lastPark=pk}
+  document.querySelectorAll('[data-cmd]').forEach(el=>{
+    const f=MAP[el.dataset.cmd];if(!f)return;
+    const v=f(S);el.classList.toggle('on',v===undefined?false:!!v);
+  });
+  if(S.electricOn!==undefined||S.engineOn!==undefined){
+    const on=!!(S.electricOn||S.engineOn);
+    if(on!==lastElec){const first=lastElec===undefined;lastElec=on;setKey(on?0:-45);if(on&&!first)bulbTest()}
+  }
+  if(S.lightsBeamLowOn!==undefined||S.lightsParkingOn!==undefined){
+    const li=S.lightsBeamLowOn?2:(S.lightsParkingOn?1:0);
+    if(li!==lastLit){lastLit=li;setDial('lit',li)}
+  }
+}
+
+/* ================= Demo ================= */
+const demoS={parkBrakeOn:true,displayedGear:0,electricOn:false,engineOn:false,lightsBeamLowOn:false,lightsParkingOn:false};
+function demoAct(id){
+  const s=demoS,tg=(...ks)=>{const v=!ks.every(k=>s[k]);ks.forEach(k=>s[k]=v)};
+  switch(id){
+   case 'leftTurn':{const v=!s.blinkerLeftOn;s.blinkerLeftOn=v;s.blinkerRightOn=false;break}
+   case 'rightTurn':{const v=!s.blinkerRightOn;s.blinkerRightOn=v;s.blinkerLeftOn=false;break}
+   case 'hazard':tg('blinkerLeftOn','blinkerRightOn');break;
+   case 'turnOff':s.blinkerLeftOn=s.blinkerRightOn=false;break;
+   case 'lights':{const i=DIAL.lit.idx;s.lightsParkingOn=(i+1)%3>=1;s.lightsBeamLowOn=(i+1)%3===2;break}
+   case 'lightsOff':s.lightsParkingOn=s.lightsBeamLowOn=false;break;
+   case 'lightsPos':s.lightsParkingOn=true;s.lightsBeamLowOn=false;break;
+   case 'lightsLow':s.lightsParkingOn=true;s.lightsBeamLowOn=true;break;
+   case 'lightsHigh':tg('lightsBeamHighOn');break;
+   case 'beacon':tg('lightsBeaconOn');break;
+   case 'parkBrake':tg('parkBrakeOn');break;
+   case 'engineBrake':tg('motorBrakeOn');break;
+   case 'cruise':tg('cruiseControlOn');break;
+   case 'couple':tg('trailerAttached');break;
+   case 'engine':{const v=!s.engineOn;s.engineOn=v;if(v)s.electricOn=true;break}
+   case 'ignOn':s.electricOn=true;break;
+   case 'ignOff':s.electricOn=false;s.engineOn=false;break;
+   case 'start':s.electricOn=true;s.engineOn=true;break;
+   case 'neutral':s.displayedGear=0;break;
+   case 'reverse':s.displayedGear=-1;break;
+   case 'drive':s.displayedGear=1;break;
+  }
+  tick();
+}
+let simT=0,simV=0;
+function simData(){
+  simT+=.12;
+  const s=demoS,moving=s.engineOn&&!s.parkBrakeOn&&s.displayedGear>0;
+  simV+=((moving?(58+34*Math.sin(simT/7)):0)-simV)*.05;
+  const gear=s.displayedGear<0?-1:(simV<2?(s.displayedGear>0?1:0):Math.min(12,Math.ceil(simV/9)));
+  const rpm=s.engineOn?650+(simV%9)/9*1100+simV*7:0;
+  const t=new Date();
+  return {game:{connected:true,time:'0001-01-01T'+String(t.getUTCHours()).padStart(2,'0')+':'+String(t.getUTCMinutes()).padStart(2,'0')+':00Z'},
+    truck:{...s,blinkerLeftOn:!!s.blinkerLeftOn&&Math.floor(simT/.36)%2===0,blinkerRightOn:!!s.blinkerRightOn&&Math.floor(simT/.36)%2===0,oilPressureWarningOn:!!s.electricOn&&!s.engineOn,batteryVoltageWarningOn:!!s.electricOn&&!s.engineOn,speed:simV,engineRpm:rpm,engineRpmMax:2500,displayedGear:gear,oilPressure:s.engineOn?42+rpm/90:0,
+      waterTemperature:s.engineOn?84:30,batteryVoltage:s.engineOn?13.9:(s.electricOn?12.4:0),fuel:410,fuelCapacity:760,fuelAverageConsumption:.38,
+      airPressure:s.engineOn?118:60,brakeTemperature:90+simV*2,odometer:123456,cruiseControlOn:!!s.cruiseControlOn,cruiseControlSpeed:88,wearEngine:.04},
+    trailer:{attached:!!s.trailerAttached,name:'Reefer'},navigation:{speedLimit:88,estimatedDistance:285000,estimatedTime:12400}};
+}
+
+/* ================= Telemetría → pantalla ================= */
+const KMH2MPH=v=>v*.621371,KM2MI=v=>v*.621371,C2F=c=>c*9/5+32;
+const tx=(id,v)=>{const e=$(id);if(e)e.textContent=v};
+function updateAll(d){
+  const mph=cfg.units==='mph',t=d.truck||{},nav=d.navigation||{},g=d.game||{};
+  const spKmh=Math.abs(t.speed||0),sp=mph?KMH2MPH(spKmh):spKmh;
+  if(gauges.speed){
+    gauges.speed.set(sp,Math.round(sp));gauges.rpm.set((t.engineRpm||0)+((t.engineRpm||0)>300?(Math.random()-.5)*20:0));
+    gauges.oil.set(t.oilPressure||0,Math.round(t.oilPressure||0));
+    const wt=mph?C2F(t.waterTemperature||0):(t.waterTemperature||0);gauges.water.set(wt,Math.round(wt));
+    gauges.volt.set(t.batteryVoltage||0,(t.batteryVoltage||0).toFixed(1));
+    const fr=t.fuelCapacity?t.fuel/t.fuelCapacity:0;gauges.fuel.set(fr,Math.round(fr*100)+'%');
+    gauges.air.set(t.airPressure||0,Math.round(t.airPressure||0));
+    const bt=Math.max(t.brakeTemperature||0,0),btv=mph?C2F(bt):bt;gauges.brk.set(btv,Math.round(btv));
+    const gr=t.displayedGear??t.gear??0;
+    tx('iGear',gr>0?'D'+gr:gr<0?'R'+Math.abs(gr):'N');tx('iSpd',Math.round(sp));tx('iUnit',mph?'mph':'km/h');
+    const fb=$('iFuelBar');if(fb)fb.style.width=Math.round(fr*100)+'%';
+    const cc=t.cruiseControlOn?(mph?KMH2MPH(t.cruiseControlSpeed):t.cruiseControlSpeed):null;
+    tx('iCruise','CRUCERO '+(cc?Math.round(cc):'--'));
+    const lim=nav.speedLimit?(mph?KMH2MPH(nav.speedLimit):nav.speedLimit):null;tx('iLimit','LÍMITE '+(lim?Math.round(lim):'--'));
+    const odo=mph?KM2MI(t.odometer||0):(t.odometer||0);tx('iOdo','ODO '+Math.round(odo).toLocaleString('es')+(mph?' mi':' km'));
+    const rk=t.fuelAverageConsumption>0?t.fuel/t.fuelAverageConsumption:null;tx('iRange','AUT. '+(rk?Math.round(mph?KM2MI(rk):rk)+(mph?' mi':' km'):'--'));
+    const dist=nav.estimatedDistance?(mph?KM2MI(nav.estimatedDistance/1000):nav.estimatedDistance/1000):null;tx('iDst','DEST '+(dist?Math.round(dist)+(mph?' mi':' km'):'--'));
+    const eta=nav.estimatedTime?Math.round(nav.estimatedTime/60):null;tx('iEta','ETA '+(eta?Math.floor(eta/60)+'h '+String(eta%60).padStart(2,'0')+'m':'--'));
+  }
+  if(g.time){
+    const dt=new Date(g.time),hh=String(dt.getUTCHours()).padStart(2,'0')+':'+String(dt.getUTCMinutes()).padStart(2,'0');
+    tx('iClock',hh);tx('rTime',hh);
+  }
+  tx('rSpd',Math.round(sp));tx('rU',mph?'mph':'km/h');
+  applyState({...t,trailerAttached:d.trailer&&d.trailer.attached});
+}
+const DOT_TX={demo:'DEMO',ok:'EN LÍNEA',warn:'SIN JUEGO',err:'SIN RELAY'};
+function setDot(k,t){
+  const d=$('dot');d.className=k;d.title=t;
+  const x=$('dotTx');if(x){x.textContent=DOT_TX[k]||'';x.dataset.k=k;x.title=t||''}
+}
+function adapt(d){
+  d=d||{};
+  const cap=+d.fuel_capacity_l||0, fuel=+d.fuel_l||0, air=+d.air_psi||0, bat=+d.battery_v||0, oil=+d.oil_psi||0;
+  const gear=d.gear_dashboard??d.gear??0;
+  const now=new Date(), local=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString();
+  return {
+    game:{connected:!!d.active,time:local},
+    truck:{
+      speed:+d.speed_kmh||0,
+      engineRpm:+d.rpm||0, engineRpmMax:+d.rpm_max||2100,
+      displayedGear:gear,
+      blinkerLeftOn:!!(d.left_on??d.left_active), blinkerRightOn:!!(d.right_on??d.right_active),
+      lightsParkingOn:!!d.parking_lights, lightsBeamLowOn:!!d.low_beam, lightsBeamHighOn:!!d.high_beam,
+      lightsBeaconOn:!!d.beacon,
+      parkBrakeOn:!!d.park_brake, motorBrakeOn:!!d.motor_brake, retarderBrake:+d.retarder||0,
+      cruiseControlOn:!!d.cruise, cruiseControlSpeed:+d.cruise_kmh||0,
+      engineOn:!!d.engine, electricOn:!!d.electric,
+      fuel, fuelCapacity:cap,
+      fuelAverageConsumption:(cap>0&&+d.fuel_range_km>0)?fuel/+d.fuel_range_km:0,
+      oilPressure:oil, waterTemperature:+d.water_temp_c||0,
+      batteryVoltage:bat, airPressure:air,
+      brakeTemperature:+d.brake_temp_c||0, odometer:+d.odometer_km||0,
+      wipersOn:!!d.wipers,
+      fuelWarningOn:d.warn?!!d.warn.fuel:cap>0&&fuel/cap<.12,
+      airPressureWarningOn:d.warn?!!d.warn.air:!!d.electric&&air<60,
+      airPressureEmergencyOn:d.warn?!!d.warn.air_emergency:false,
+      batteryVoltageWarningOn:d.warn?!!d.warn.battery:!!d.electric&&bat<11.5,
+      oilPressureWarningOn:d.warn?!!d.warn.oil:!!d.engine&&oil<15,
+      waterTemperatureWarningOn:d.warn?!!d.warn.water:false,
+      trailerAttached:!!d.trailer_attached
+    },
+    trailer:{attached:!!d.trailer_attached},
+    navigation:{
+      speedLimit:+d.speed_limit_kmh||0,
+      estimatedDistance:(+d.route_distance_km||0)*1000,
+      estimatedTime:+d.route_time_s||0
+    }
+  };
+}
+async function tick(){
+  if(cfg.demo){setDot('demo','Modo demo');updateAll(simData());return}
+  if(!cfg.relay){setDot('warn','Configura el relay');updateAll({});return}
+  if(mixed(cfg.relay)){setDot('err','Esta página es HTTPS: usa la URL HTTPS del relay');updateAll({});return}
+  try{
+    const r=await fetch(api('/api/dash'),{cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    if(d.error){setDot('warn',d.error);updateAll({});return}
+    setDot(d.active?'ok':'warn',d.active?'Juego conectado':'Relay OK · sin telemetría');
+    updateAll(adapt(d));
+  }catch(e){setDot('err','Sin conexión al relay');updateAll({})}
+}
+async function loadActions(){
+  if(!cfg.relay) return;
+  try{
+    const r=await fetch(api('/api/actions'),{cache:'no-store'});
+    if(!r.ok) return;
+    const d=await r.json(),by={};
+    (d.actions||[]).forEach(a=>by[a.id]=a);
+    let changed=false;
+    for(const [ui,act] of Object.entries(ACT)){
+      const a=by[act];if(!a||!CMD[ui])continue;
+      const k=a.key?keyLabel(a.key):'sin tecla';
+      if(CMD[ui].k!==k){CMD[ui].k=k;changed=true}
+    }
+    if(changed&&cfg.showKeys) render();
+  }catch(e){}
+}
+setInterval(tick,120);
+
+/* ================= Envío de comandos ================= */
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),1300)}
+let holdTimer=0,holdId='';
+async function pressAction(id){
+  const act=ACT[id];
+  if(!act) throw new Error('mando sin mapeo');
+  const r=await fetch(api('/api/press'),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:act})});
+  let d={};try{d=await r.json()}catch(e){}
+  if(!r.ok||!d.ok) throw new Error(d.error||(r.status>=500?'ATS no respondió (¿está abierto y en primer plano?)':'No se pudo enviar «'+act+'»'));
+}
+async function send(id,action){
+  const c=CMD[id];if(!c)return;
+  const payload={id,label:c.l,keys:c.k,action};
+  if(typeof window.ATS_SEND==='function'){try{await window.ATS_SEND(payload)}catch(e){}return}
+  if(cfg.demo){if(action!=='up')toast(c.l+(c.k?'  ·  '+c.k:''));return}
+  if(!cfg.relay){toast('⚠ Configura el relay');return}
+  if(action==='down'){
+    if(holdTimer)return;
+    holdId=id;
+    const loop=()=>{if(holdId!==id)return;pressAction(id).catch(e=>{toast('⚠ '+e.message);clearInterval(holdTimer);holdTimer=0;holdId=''})};
+    loop();holdTimer=setInterval(loop,140);
+    return;
+  }
+  if(action==='up'){clearInterval(holdTimer);holdTimer=0;holdId='';return}
+  try{await pressAction(id);toast(c.l)}catch(e){toast('⚠ '+e.message)}
+}
+let ac,hornNodes=null;
+function snd(kind){
+  if(!cfg.cab)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended')ac.resume();
+    const t=ac.currentTime;
+    if(kind==='tick'||kind==='tock'){
+      const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=kind==='tick'?2200:1500;
+      g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.0001,t+.03);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.04);
+    }else if(kind==='clack'){
+      const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(70,t+.06);
+      g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.1);
+    }else if(kind==='hiss'){
+      const n=Math.floor(ac.sampleRate*.8),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);
+      for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,1.6);
+      const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=2200;
+      const g=ac.createGain();g.gain.value=.16;s.connect(f).connect(g).connect(ac.destination);s.start(t);
+    }
+  }catch(e){}
+}
+function hornStart(id){
+  if(!cfg.hornSnd||hornNodes)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended')ac.resume();
+    const air=id==='airHorn',fr=air?[311,392,466]:[370,466];
+    const g=ac.createGain();g.gain.setValueAtTime(0,ac.currentTime);g.gain.linearRampToValueAtTime(air?.16:.1,ac.currentTime+.04);
+    const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=air?2200:1600;
+    const os=fr.map(f=>{const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(lp);o.start();return o});
+    lp.connect(g).connect(ac.destination);hornNodes={os,g};
+  }catch(e){}
+}
+function hornStop(){
+  if(!hornNodes)return;const {os,g}=hornNodes;hornNodes=null;
+  try{const t=ac.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,.04);os.forEach(o=>o.stop(t+.25))}catch(e){}
+}
+function feedback(down){
+  try{navigator.vibrate&&navigator.vibrate(down?12:6)}catch(e){}
+  if(!cfg.sound)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+    o.type='square';o.frequency.setValueAtTime(down?950:620,t);o.frequency.exponentialRampToValueAtTime(110,t+.03);
+    g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+.04);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.05);
+  }catch(e){}
+}
+
+/* ================= Interacción ================= */
+let active=null;
+function fx(id,el){
+  let m;
+  if(id==='ignOff')setKey(-45);
+  else if(id==='ignOn')setKey(0);
+  else if(id==='start'){setKey(45);clearTimeout(startT);startT=setTimeout(()=>setKey((lastElec||demoS.electricOn)?0:-45),700)}
+  else if((m=/^wip(\d)$/.exec(id)))setDial('wip',+m[1]);
+  else if(id==='wipers')setDial('wip',(DIAL.wip.idx+1)%5);
+  else if(id==='lightsOff')setDial('lit',0);
+  else if(id==='lightsPos')setDial('lit',1);
+  else if(id==='lightsLow')setDial('lit',2);
+  else if(id==='lights')setDial('lit',(DIAL.lit.idx+1)%3);
+  if((el.classList.contains('tg')&&MAP[id]===undefined)||el.classList.contains('rb')){
+    el.classList.add('flick');setTimeout(()=>el.classList.remove('flick'),280);
+  }
+}
+document.addEventListener('pointerdown',e=>{
+  if(e.target.closest('#panel'))return;
+  const el=e.target.closest('[data-cmd]');if(!el)return;
+  active={el,id:el.dataset.cmd,hold:el.dataset.mode==='hold',x:e.clientX,y:e.clientY,moved:false};
+  el.classList.add('down');feedback(true);
+  if(active.hold){send(active.id,'down');hornStart(active.id)}
+});
+document.addEventListener('pointermove',e=>{
+  if(active&&!active.hold&&Math.hypot(e.clientX-active.x,e.clientY-active.y)>12){active.moved=true;active.el.classList.remove('down')}
+});
+function endPress(cancel){
+  if(!active)return;
+  const a=active;active=null;a.el.classList.remove('down');
+  if(a.hold){send(a.id,'up');hornStop();feedback(false)}
+  else if(!cancel&&!a.moved){feedback(false);send(a.id,'tap');fx(a.id,a.el);if(cfg.demo)demoAct(a.id)}
+}
+document.addEventListener('pointerup',()=>endPress(false));
+document.addEventListener('pointercancel',()=>endPress(true));
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ================= Render y ajuste a pantalla ================= */
+function fit(){
+  const f=$('fit'),s=Math.min(f.clientWidth/1280,f.clientHeight/720);
+  $('stage').style.transform=`translate(-50%,-50%) scale(${s})`;
+}
+addEventListener('resize',fit);
+function render(){
+  document.body.dataset.skin=cfg.skin;
+  document.body.classList.toggle('night',cfg.night);$('nightBtn').textContent=cfg.night?'☀':'☾';
+  $('nav').innerHTML=SCENES.map(([id,n])=>`<button class="nv${id===cfg.scene?' act':''}" data-s="${id}">${n}</button>`).join('');
+  $('stage').innerHTML=SC[cfg.scene]()+'<div id="shade"></div>';
+  if(cfg.scene==='main')buildGauges();
+  setDial('wip',DIAL.wip.idx);setDial('lit',DIAL.lit.idx);setKey(keyAng);
+  fit();tick();
+}
+$('nav').addEventListener('click',e=>{
+  const b=e.target.closest('[data-s]');if(!b)return;
+  cfg.scene=b.dataset.s;store.set('scene',cfg.scene);render();
+});
+
+/* ================= Ajustes ================= */
+$('cfgBtn').onclick=()=>{
+  $('inRelay').value=cfg.relay;$('inToken').value=cfg.token;
+  document.querySelectorAll('input[name=skin]').forEach(r=>r.checked=r.value===cfg.skin);
+  document.querySelectorAll('input[name=un]').forEach(r=>r.checked=r.value===cfg.units);
+  $('inDemo').checked=cfg.demo;$('inKeysShow').checked=cfg.showKeys;$('inSound').checked=cfg.sound;$('inCab').checked=cfg.cab;$('inHorn').checked=cfg.hornSnd;
+  $('probe').textContent='';$('probe').className='probe';
+  $('panel').style.display='block';
+};
+$('close').onclick=()=>$('panel').style.display='none';
+$('save').onclick=()=>{
+  const nextRelay=normRelay($('inRelay').value)||defRelay;
+  if(mixed(nextRelay)){toast('⚠ Página HTTPS: el relay debe ser HTTPS');return}
+  cfg.relay=nextRelay;
+  cfg.token=$('inToken').value.trim();
+  cfg.skin=document.querySelector('input[name=skin]:checked').value;
+  cfg.units=document.querySelector('input[name=un]:checked').value;
+  cfg.demo=$('inDemo').checked;cfg.showKeys=$('inKeysShow').checked;cfg.sound=$('inSound').checked;cfg.cab=$('inCab').checked;cfg.hornSnd=$('inHorn').checked;
+  store.set('relay',cfg.relay);store.set('token',cfg.token);store.set('skin',cfg.skin);store.set('units',cfg.units);
+  try{localStorage.setItem('atsdash.url',JSON.stringify(cfg.relay));localStorage.setItem('atsdash.token',JSON.stringify(cfg.token));localStorage.setItem('atsdash.units',JSON.stringify(cfg.units))}catch(e){}
+  store.set('demo',cfg.demo?'1':'0');store.set('showKeys',cfg.showKeys?'1':'0');store.set('sound',cfg.sound?'1':'0');store.set('cab',cfg.cab?'1':'0');store.set('hornSnd',cfg.hornSnd?'1':'0');
+  $('panel').style.display='none';wireLinks();render();loadActions();
+};
+$('probeBtn').onclick=async()=>{
+  const el=$('probe'),url=normRelay($('inRelay').value),tok=$('inToken').value.trim();
+  el.className='probe';
+  if(!url){el.className='probe bad';el.textContent='Escribe la URL del relay.';return}
+  if(mixed(url)){el.className='probe bad';el.textContent='⚠ Esta página es HTTPS y el relay es HTTP. Usa la URL HTTPS del relay.';return}
+  el.textContent='Probando…';
+  try{
+    const r=await fetch(url+'/api/info'+(tok?'?token='+encodeURIComponent(tok):''),{cache:'no-store'});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(d.error||('HTTP '+r.status));
+    el.className='probe ok';
+    el.textContent='✔ relay '+(d.version||'')+' · '+(d.name||'PC')+' · token '+(d.token_required?'correcto':'no hace falta');
+  }catch(e){el.className='probe bad';el.textContent='✕ '+e.message}
+};
+$('skinBtn').onclick=()=>{cfg.skin=cfg.skin==='classic'?'modern':'classic';store.set('skin',cfg.skin);render()};
+$('nightBtn').onclick=()=>{cfg.night=!cfg.night;store.set('night',cfg.night?'1':'0');document.body.classList.toggle('night',cfg.night);$('nightBtn').textContent=cfg.night?'☀':'☾'};
+document.addEventListener('dblclick',e=>{
+  if(e.target.closest('#panel')||e.target.closest('[data-cmd]'))return;
+  if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.();
+});
+
+function wireLinks(){
+  const paint=$('paintBtn'),classic=$('classicBtn');
+  if(paint)paint.href=pageLink('clasico.html',{paint:1});
+  if(classic)classic.href=pageLink('clasico.html');
+  const pl=$('panelClasic'),rl=$('rotateClasic');
+  if(pl)pl.href=pageLink('clasico.html',{paint:1});
+  if(rl)rl.href=pageLink('clasico.html');
+}
+wireLinks();
+render();
+loadActions();
+if(!cfg.relay&&!cfg.demo) $('cfgBtn').click();
+</script>
 </body>
 </html>

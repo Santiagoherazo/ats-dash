@@ -1,8 +1,8 @@
-import { Relay, RelayError, cleanUrl, mixedContentProblem } from './api.js?v=20';
-import './paint.js?v=20';
-import { createGauge } from './gauges.js?v=20';
-import { icon } from './icons.js?v=20';
-import { SCENE_SVG } from './scene.js?v=20';
+import { Relay, RelayError, cleanUrl, mixedContentProblem } from './api.js?v=21';
+import './paint.js?v=21';
+import { createGauge } from './gauges.js?v=21';
+import { icon } from './icons.js?v=21';
+import { SCENE_SVG } from './scene.js?v=21';
 
 /* ───────────── utilidades y ajustes ───────────── */
 const $ = (s, r = document) => r.querySelector(s);
