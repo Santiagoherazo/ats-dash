@@ -853,7 +853,13 @@ function adapt(d){
     }
   };
 }
+let tickBusy=false;
 async function tick(){
+  if(tickBusy)return;
+  tickBusy=true;
+  try{await tickOnce()}finally{tickBusy=false}
+}
+async function tickOnce(){
   if(cfg.demo){setDot('demo','Modo demo');updateAll(simData());return}
   if(!cfg.relay){setDot('warn','Configura el relay','SIN RELAY');updateAll({});return}
   if(mixed(cfg.relay)){setDot('err','Esta página es HTTPS: usa la URL HTTPS del relay','RELAY HTTP');updateAll({});return}
@@ -882,17 +888,33 @@ async function loadActions(){
     if(changed&&cfg.showKeys) render();
   }catch(e){}
 }
-setInterval(tick,120);
+function poll(){
+  setTimeout(async()=>{await tick();poll()},cfg.demo?120:250);
+}
+poll();
 
 /* ================= Envío de comandos ================= */
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),1300)}
-let holdTimer=0,holdId='';
-async function pressAction(id){
+let holdId='',actQueue=Promise.resolve();
+async function doPress(id){
   const act=ACT[id];
   if(!act) throw new Error('mando sin mapeo');
   const r=await fetch(api('/api/press'),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:act})});
   let d={};try{d=await r.json()}catch(e){}
   if(!r.ok||!d.ok) throw new Error(d.error||(r.status>=500?'ATS no respondió (¿está abierto y en primer plano?)':'No se pudo enviar «'+act+'»'));
+}
+function pressAction(id){
+  // Una tecla a la vez: dos POST simultáneos pueden pisarse en el juego.
+  const p=actQueue.then(()=>doPress(id));
+  actQueue=p.catch(()=>{});
+  return p;
+}
+async function holdLoop(id){
+  while(holdId===id){
+    try{await pressAction(id)}catch(e){if(holdId===id)toast('⚠ '+e.message);break}
+    if(holdId!==id)break;
+    await new Promise(r=>setTimeout(r,40));
+  }
 }
 async function send(id,action){
   const c=CMD[id];if(!c)return;
@@ -901,13 +923,11 @@ async function send(id,action){
   if(cfg.demo){if(action!=='up')toast(c.l+(c.k?'  ·  '+c.k:''));return}
   if(!cfg.relay){toast('⚠ Configura el relay');return}
   if(action==='down'){
-    if(holdTimer)return;
-    holdId=id;
-    const loop=()=>{if(holdId!==id)return;pressAction(id).catch(e=>{toast('⚠ '+e.message);clearInterval(holdTimer);holdTimer=0;holdId=''})};
-    loop();holdTimer=setInterval(loop,140);
+    if(holdId)return;
+    holdId=id;holdLoop(id);
     return;
   }
-  if(action==='up'){clearInterval(holdTimer);holdTimer=0;holdId='';return}
+  if(action==='up'){holdId='';return}
   try{await pressAction(id);toast(c.l)}catch(e){toast('⚠ '+e.message)}
 }
 let ac,hornNodes=null;
