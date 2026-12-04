@@ -352,6 +352,8 @@ body[data-skin=classic] .console{background:var(--nz-dark),var(--nz-light),repea
 a.hb{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 #panel .probe{min-height:18px;margin-top:8px;font-size:12.5px;letter-spacing:.04em;color:#9fb0c2}
 #panel .probe.ok{color:#6fe39a}#panel .probe.bad{color:#ff9b8a}
+#panel .bindmsg{min-height:16px;margin:10px 0 0;font-size:12.5px;line-height:1.4;color:#9fb0c2}
+#panel .bindmsg.ok{color:#6fe39a}#panel .bindmsg.bad{color:#ff9b8a}
 #dotTx{font:700 11px "Barlow Condensed",sans-serif;letter-spacing:.14em;color:#77828e;margin:0 5px 0 0}
 #dotTx[data-k=ok]{color:#5fd487}#dotTx[data-k=warn]{color:#ffc766}#dotTx[data-k=err]{color:#ff8f7c}
 @media (max-width:700px){#dotTx{display:none}}
@@ -616,6 +618,9 @@ body.connecting #rotate{display:none!important}
     <label><input type="checkbox" id="inCab"> Relé y aire de cabina</label>
     <label><input type="checkbox" id="inHorn"> Claxon en esta pantalla</label>
   </div>
+  <h3 style="margin-top:14px">TECLAS DEL JUEGO</h3>
+  <div class="btns" style="margin-top:8px"><button class="hb" id="panelBind" type="button">⌨ ASIGNAR TECLAS QUE FALTAN</button></div>
+  <p class="bindmsg" id="bindMsg" aria-live="polite"></p>
   <div class="btns"><button class="hb" id="save">GUARDAR</button><button class="hb" id="probeBtn">PROBAR</button><button class="hb" id="close">CERRAR</button></div>
 </div>
 <div id="toast"></div>
@@ -1347,6 +1352,45 @@ $('probeBtn').onclick=async()=>{
     el.className='probe ok';
     el.textContent='✔ relay '+(d.version||'')+' · '+(d.name||'PC')+' · token '+(d.token_required?'correcto':'no hace falta');
   }catch(e){el.className='probe bad';el.textContent='✕ '+e.message}
+};
+$('panelBind').onclick=async()=>{
+  const msgEl=$('bindMsg'),btn=$('panelBind');
+  msgEl.className='bindmsg';msgEl.textContent='';
+  if(cfg.demo){msgEl.className='bindmsg bad';msgEl.textContent='El modo demo no escribe en el juego.';return}
+  if(!cfg.relay){msgEl.className='bindmsg bad';msgEl.textContent='Conecta el relay primero.';return}
+  if(mixed(cfg.relay)){msgEl.className='bindmsg bad';msgEl.textContent='Esta página es HTTPS y el relay es HTTP: usa la URL HTTPS del relay.';return}
+  btn.disabled=true;msgEl.textContent='Leyendo el plan de teclas…';
+  try{
+    let r=await fetch(api('/api/bind'),{cache:'no-store'});
+    if(r.status===401)throw new Error('token incorrecto');
+    if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||('HTTP '+r.status))}
+    const plan=await r.json();
+    if(plan.ats_running){msgEl.className='bindmsg bad';msgEl.textContent='Cierra ATS antes de asignar teclas: el juego reescribe sus controles al salir.';return}
+    const assigned=plan.assigned||[],unbound=plan.unbound||[];
+    if(!assigned.length){
+      msgEl.className='bindmsg'+(unbound.length?' bad':' ok');
+      msgEl.textContent=unbound.length
+        ?'No quedan teclas simples libres: '+unbound.length+(unbound.length===1?' mando sigue sin tecla.':' mandos siguen sin tecla.')
+        :'Todos los mandos que se pueden asignar ya tienen tecla.';
+      return;
+    }
+    const simple=assigned.filter(a=>!a.combo).length,combo=assigned.filter(a=>a.combo).length;
+    const detail=[simple?simple+' con teclas libres':'',combo?combo+' con Alt derecho + tecla':''].filter(Boolean).join(' y ');
+    const ok=window.confirm('Se van a escribir '+assigned.length+' teclas en controls_*.sii ('+detail+').'
+      +(unbound.length?'\n\n'+(unbound.length===1?'Quedará 1 mando sin tecla: no quedan teclas simples libres.':'Quedarán '+unbound.length+' mandos sin tecla: no quedan teclas simples libres.'):'')
+      +'\n\nSe guarda una copia del archivo antes de tocarlo. ¿Continuar?');
+    if(!ok){msgEl.textContent='Cancelado.';return}
+    msgEl.textContent='Asignando teclas…';
+    r=await fetch(api('/api/bind'),{method:'POST',headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({confirm:true}),cache:'no-store'});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.ok)throw new Error(d.error||('HTTP '+r.status));
+    msgEl.className='bindmsg ok';
+    msgEl.textContent='Listo: '+d.changed+' teclas asignadas. Copia en '+(d.backup||'la carpeta del perfil')+'.';
+    loadActions();
+  }catch(e){
+    msgEl.className='bindmsg bad';msgEl.textContent='No se pudo asignar: '+e.message;
+  }finally{btn.disabled=false}
 };
 $('skinBtn').onclick=()=>{cfg.skin=cfg.skin==='classic'?'modern':'classic';store.set('skin',cfg.skin);render()};
 $('nightBtn').onclick=()=>{cfg.night=!cfg.night;store.set('night',cfg.night?'1':'0');document.body.classList.toggle('night',cfg.night);$('nightBtn').textContent=cfg.night?'☀':'☾'};
