@@ -77,6 +77,7 @@ function opts() {
   };
 }
 function syncMode() { colorsBox.hidden = mode.value === 'foto'; }
+syncMode();
 
 function currentColors() {
   if (mode.value === 'foto') return FULL_COLORS;
@@ -154,10 +155,19 @@ async function load() {
       sel.appendChild(o);
     });
     if (keep && paints.some(p => p.slug === keep)) sel.value = keep;
+    $('#paint-apply').disabled = paints.length === 0;
+    $('#paint-reset').disabled = paints.length === 0;
     $('#paint-del').disabled = paints.length <= 1;
     show();
     if (j.ats_running) msg('ATS está abierto: reinícialo después de aplicar para ver el cambio.');
-  } catch (e) { msg('No se pudo cargar: ' + e.message, true); }
+  } catch (e) {
+    paints = [];
+    sel.replaceChildren(new Option('Conecta el relay para ver las pinturas', ''));
+    $('#paint-apply').disabled = true;
+    $('#paint-reset').disabled = true;
+    $('#paint-del').disabled = true;
+    msg('No se pudo cargar: ' + e.message, true);
+  }
 }
 sel.onchange = show;
 mode.onchange = () => { syncMode(); if (previewSource) compose(previewSource); };

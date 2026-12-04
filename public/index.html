@@ -454,6 +454,7 @@ body.connecting #rotate{display:none!important}
 #dlg-paint .btn.ghost{background:transparent;color:#98a7b8}
 #dlg-paint .btn.danger{color:#ff9b8a;border-color:#5a2b2b}
 #dlg-paint .btn:active{transform:scale(.98)}
+#dlg-paint .btn[disabled]{opacity:.42;cursor:not-allowed;filter:grayscale(.35)}
 #dlg-paint .test-out{margin:0;font-size:12.5px;min-height:1.2em;color:#aab6c5}
 #dlg-paint .test-out.ok{color:#6fe39a}#dlg-paint .test-out.bad{color:#ff8f86}
 #dlg-paint .foot{margin:0;color:#788795;font:500 11.5px/1.4 "Barlow",sans-serif;text-align:center}
@@ -541,8 +542,8 @@ body.connecting #rotate{display:none!important}
   <div class="pd-card">
     <header><h2>🎨 Pintura del W900</h2><button type="button" class="cx-x" id="paint-close" aria-label="Cerrar">✕</button></header>
     <section>
-      <label>Pintura<select id="paint-sel"></select></label>
-      <img id="paint-img" class="paint-img" alt="Diseño actual">
+      <label>Pintura<select id="paint-sel"><option value="">Conecta el relay para ver las pinturas</option></select></label>
+      <img id="paint-img" class="paint-img" alt="Diseño actual" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
       <label>Modo
         <select id="paint-mode">
           <option value="foto">Foto real (todos los colores)</option>
@@ -551,10 +552,10 @@ body.connecting #rotate{display:none!important}
       </label>
       <label>Imagen nueva (cualquier foto/PNG)<input id="paint-file" type="file" accept="image/*"></label>
       <div id="paint-colors" class="colors4">
-        <label>Base<input id="paint-c-base" type="color"></label>
-        <label>Canal R<input id="paint-c-r" type="color"></label>
-        <label>Canal G<input id="paint-c-g" type="color"></label>
-        <label>Canal B<input id="paint-c-b" type="color"></label>
+        <label>Base<input id="paint-c-base" type="color" value="#000000"></label>
+        <label>Canal R<input id="paint-c-r" type="color" value="#ff0000"></label>
+        <label>Canal G<input id="paint-c-g" type="color" value="#00ff00"></label>
+        <label>Canal B<input id="paint-c-b" type="color" value="#0000ff"></label>
       </div>
       <details class="how">
         <summary>Ajustar la imagen</summary>
@@ -565,7 +566,7 @@ body.connecting #rotate{display:none!important}
       </details>
       <div class="row">
         <button type="button" id="paint-view" class="btn">Ver diseño</button>
-        <button type="button" id="paint-apply" class="btn primary">Aplicar</button>
+        <button type="button" id="paint-apply" class="btn primary" disabled>Aplicar</button>
       </div>
       <details class="how" id="paint-new">
         <summary>➕ Añadir una pintura nueva</summary>
@@ -574,8 +575,8 @@ body.connecting #rotate{display:none!important}
         <button type="button" id="paint-create" class="btn">Crear pintura</button>
       </details>
       <div class="row">
-        <button type="button" id="paint-reset" class="btn ghost">Restaurar original</button>
-        <button type="button" id="paint-del" class="btn ghost danger">Eliminar</button>
+        <button type="button" id="paint-reset" class="btn ghost" disabled>Restaurar original</button>
+        <button type="button" id="paint-del" class="btn ghost danger" disabled>Eliminar</button>
       </div>
       <p id="paint-msg" class="test-out" aria-live="polite"></p>
       <p class="foot">La vista previa es inmediata. ATS monta los mods al arrancar: para verlo en el camión hay que cerrarlo y abrirlo (no se recarga en caliente).</p>
