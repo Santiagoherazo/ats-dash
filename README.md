@@ -71,11 +71,11 @@ La app desplegada también puede conectarse al servidor por un túnel HTTPS
 (Cloudflare o SSH) si quieres usarla fuera de casa. Para la red local, usa la
 URL que imprime el servidor.
 
-La portada es la **cabina física del W900** (cinco vistas: tablero, techo,
-puerta, consola y radio). El panel anterior, con el editor de pintura, el
-escáner QR y los ajustes avanzados, sigue en `/clasico`. Si la app se sirve
-desde Vercel, configura la URL **HTTPS** del relay en Ajustes; una página
-HTTPS no puede llamar a un relay HTTP.
+La portada es la **cabina física del W900** (seis vistas: tablero, techo,
+puerta, consola, piso y radio). El editor de pintura (botón 🎨), el escáner QR
+y **Asignar teclas** viven dentro de la cabina; no hay panel aparte. Si la app
+se sirve desde Vercel, configura la URL **HTTPS** del relay en Ajustes; una
+página HTTPS no puede llamar a un relay HTTP.
 
 ## App de escritorio Electron (opcional)
 
