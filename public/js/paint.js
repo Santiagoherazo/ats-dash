@@ -1,5 +1,4 @@
 // Editor de pintura del W900. Usa el mismo relay que el tablero.
-// Se añade solo: no depende del estado interno de app.js.
 import { cleanUrl } from './api.js?v=21';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -7,7 +6,7 @@ const read = (k, d) => {
   try { const v = localStorage.getItem('atsdash.' + k); return v === null ? d : JSON.parse(v); }
   catch { return d; }
 };
-// Enlace directo desde la cabina: guarda la conexión antes de que app.js limpie la URL.
+// Enlace directo con relay y token: guarda la conexión antes de que la cabina limpie la URL.
 (() => {
   const q = new URLSearchParams(location.search);
   const url = q.get('relay');
@@ -54,8 +53,6 @@ function rgbToHex(c) {
 const dlg = $('#dlg-paint');
 $('#b-paint').onclick = () => { dlg.showModal(); load(); };
 $('#paint-close').onclick = () => dlg.close();
-// Permite abrir el editor directamente desde la cabina: clasico.html?paint=1
-if (new URLSearchParams(location.search).has('paint')) { dlg.showModal(); load(); }
 
 let paints = [];
 let previewUrl = null;

@@ -352,8 +352,6 @@ body[data-skin=classic] .console{background:var(--nz-dark),var(--nz-light),repea
 a.hb{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 #panel .probe{min-height:18px;margin-top:8px;font-size:12.5px;letter-spacing:.04em;color:#9fb0c2}
 #panel .probe.ok{color:#6fe39a}#panel .probe.bad{color:#ff9b8a}
-#panel .panel-link{margin:12px 0 0;text-align:center;font-size:13px;letter-spacing:.08em}
-#panel .panel-link a{color:#ffd27a;text-decoration:none}
 #dotTx{font:700 11px "Barlow Condensed",sans-serif;letter-spacing:.14em;color:#77828e;margin:0 5px 0 0}
 #dotTx[data-k=ok]{color:#5fd487}#dotTx[data-k=warn]{color:#ffc766}#dotTx[data-k=err]{color:#ff8f7c}
 @media (max-width:700px){#dotTx{display:none}}
@@ -431,6 +429,34 @@ body.connecting #rotate{display:none!important}
 .cx-scan-msg.bad{color:#ff9b8a}.cx-scan-msg.ok{color:#6fe39a}
 .cx-dlg .foot{margin:0;color:#788795;font:500 11.5px/1.4 "Barlow",system-ui,sans-serif}
 .cx-dlg .foot code{font:600 11px ui-monospace,monospace;color:#ffcf8a}
+/* ---- editor de pintura ---- */
+#dlg-paint{border:0;padding:0;background:transparent;color:#cfd6dd;width:100%;max-width:min(560px,94vw);max-height:94dvh}
+#dlg-paint::backdrop{background:rgba(2,4,8,.9)}
+#dlg-paint .pd-card{background:linear-gradient(180deg,#171e26,#0a0e13);border:1px solid #2e3b49;border-radius:18px;padding:13px 15px 14px;display:flex;flex-direction:column;gap:10px;max-height:94dvh;overflow:auto;-webkit-user-select:text;user-select:text}
+#dlg-paint .pd-card header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#dlg-paint .pd-card h2{margin:0;font:700 20px "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase}
+#dlg-paint .pd-card section{display:flex;flex-direction:column;gap:9px}
+#dlg-paint label{display:flex;flex-direction:column;gap:4px;font:600 12px "Barlow",sans-serif;color:#aab6c5}
+#dlg-paint select,#dlg-paint input[type=file]{width:100%;background:#0a0e13;border:1px solid #2a3744;border-radius:10px;padding:9px 11px;color:#dfe7ee;font:inherit;font-size:14px}
+#dlg-paint select:focus,#dlg-paint input:focus{outline:2px solid #d99a12;outline-offset:0}
+#dlg-paint .paint-img{width:100%;max-height:200px;object-fit:contain;background:#070a0e;border:1px solid #2a3744;border-radius:12px}
+#dlg-paint .colors4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#dlg-paint .colors4 label{font-size:10px;color:#9aa8b6;text-align:center;font-family:"Barlow Condensed",sans-serif;letter-spacing:.08em;text-transform:uppercase}
+#dlg-paint .colors4 input[type=color]{width:100%;height:36px;padding:2px;background:#0a0e13;border:1px solid #2a3744;border-radius:10px}
+#dlg-paint #paint-colors[hidden]{display:none}
+#dlg-paint .how{font:500 12.5px "Barlow",sans-serif;color:#aab6c5;border:1px solid #22303d;border-radius:12px;padding:8px 12px;background:#0b0f14}
+#dlg-paint .how summary{cursor:pointer;font-weight:600;color:#cfd9e4}
+#dlg-paint .how b{color:#fff}
+#dlg-paint input[type=range]{width:100%;accent-color:#e8a317}
+#dlg-paint .row{display:flex;gap:8px;flex-wrap:wrap}
+#dlg-paint .btn{flex:1;min-width:130px;background:#1a222d;border:1px solid #2c3847;border-radius:10px;padding:11px 12px;color:#dfe7ee;font:600 14px "Barlow",sans-serif}
+#dlg-paint .btn.primary{background:linear-gradient(180deg,#f3ba33,#c98d0c);border-color:#ffd166;color:#191307}
+#dlg-paint .btn.ghost{background:transparent;color:#98a7b8}
+#dlg-paint .btn.danger{color:#ff9b8a;border-color:#5a2b2b}
+#dlg-paint .btn:active{transform:scale(.98)}
+#dlg-paint .test-out{margin:0;font-size:12.5px;min-height:1.2em;color:#aab6c5}
+#dlg-paint .test-out.ok{color:#6fe39a}#dlg-paint .test-out.bad{color:#ff8f86}
+#dlg-paint .foot{margin:0;color:#788795;font:500 11.5px/1.4 "Barlow",sans-serif;text-align:center}
 
 @media (max-width:700px){
   .cx{padding:13px 14px 12px;gap:9px}
@@ -511,11 +537,57 @@ body.connecting #rotate{display:none!important}
 </dialog>
 <input id="cx-scan-file" type="file" accept="image/*" capture="environment" hidden>
 
+<dialog id="dlg-paint">
+  <div class="pd-card">
+    <header><h2>🎨 Pintura del W900</h2><button type="button" class="cx-x" id="paint-close" aria-label="Cerrar">✕</button></header>
+    <section>
+      <label>Pintura<select id="paint-sel"></select></label>
+      <img id="paint-img" class="paint-img" alt="Diseño actual">
+      <label>Modo
+        <select id="paint-mode">
+          <option value="foto">Foto real (todos los colores)</option>
+          <option value="colores">3 canales + colores</option>
+        </select>
+      </label>
+      <label>Imagen nueva (cualquier foto/PNG)<input id="paint-file" type="file" accept="image/*"></label>
+      <div id="paint-colors" class="colors4">
+        <label>Base<input id="paint-c-base" type="color"></label>
+        <label>Canal R<input id="paint-c-r" type="color"></label>
+        <label>Canal G<input id="paint-c-g" type="color"></label>
+        <label>Canal B<input id="paint-c-b" type="color"></label>
+      </div>
+      <details class="how">
+        <summary>Ajustar la imagen</summary>
+        <label>Encaje<select id="paint-fit"><option value="cubrir">Cubrir (recorta)</option><option value="contener">Contener (bordes negros)</option></select></label>
+        <label>Zoom <b id="paint-zoom-v">1.00</b><input id="paint-zoom" type="range" min="0.5" max="3" step="0.05" value="1"></label>
+        <label>Desplazar X <b id="paint-ox-v">0.00</b><input id="paint-ox" type="range" min="-0.5" max="0.5" step="0.01" value="0"></label>
+        <label>Desplazar Y <b id="paint-oy-v">0.00</b><input id="paint-oy" type="range" min="-0.5" max="0.5" step="0.01" value="0"></label>
+      </details>
+      <div class="row">
+        <button type="button" id="paint-view" class="btn">Ver diseño</button>
+        <button type="button" id="paint-apply" class="btn primary">Aplicar</button>
+      </div>
+      <details class="how" id="paint-new">
+        <summary>➕ Añadir una pintura nueva</summary>
+        <label>Nombre en el juego<input id="paint-new-name" maxlength="40" placeholder="Mi diseño"></label>
+        <p class="foot">Se crea con la imagen y los colores elegidos arriba. Si no hay imagen, usa la máscara base.</p>
+        <button type="button" id="paint-create" class="btn">Crear pintura</button>
+      </details>
+      <div class="row">
+        <button type="button" id="paint-reset" class="btn ghost">Restaurar original</button>
+        <button type="button" id="paint-del" class="btn ghost danger">Eliminar</button>
+      </div>
+      <p id="paint-msg" class="test-out" aria-live="polite"></p>
+      <p class="foot">La vista previa es inmediata. ATS monta los mods al arrancar: para verlo en el camión hay que cerrarlo y abrirlo (no se recarga en caliente).</p>
+    </section>
+  </div>
+</dialog>
+
 <div id="bar">
   <div id="nav"></div>
   <span id="dot" title="Telemetría"></span><span id="dotTx" aria-live="polite"></span>
   <button class="hb" id="connectBtn" title="Conectar con el PC" hidden>CONECTAR</button>
-  <a class="hb" id="paintBtn" href="clasico.html?paint=1" title="Pintura del camión">🎨</a>
+  <button class="hb" id="b-paint" title="Pintura del W900" aria-label="Pintura del camión">🎨</button>
   <button class="hb" id="nightBtn">☾</button><button class="hb" id="skinBtn">ESTILO</button><button class="hb" id="cfgBtn">⚙</button>
 </div>
 <div id="fit"><div id="stage"></div></div>
@@ -544,10 +616,9 @@ body.connecting #rotate{display:none!important}
     <label><input type="checkbox" id="inHorn"> Claxon en esta pantalla</label>
   </div>
   <div class="btns"><button class="hb" id="save">GUARDAR</button><button class="hb" id="probeBtn">PROBAR</button><button class="hb" id="close">CERRAR</button></div>
-  <p class="panel-link"><a id="panelTools" href="clasico.html">Herramientas avanzadas: mandos, teclas y pintura →</a></p>
 </div>
 <div id="toast"></div>
-<div id="rotate"><div><div class="rot-ico">⟳</div><b>Gira el teléfono</b><p>La cabina está diseñada para pantalla horizontal.</p><a id="rotateTools" href="clasico.html">Abrir panel avanzado</a></div></div>
+<div id="rotate"><div><div class="rot-ico">⟳</div><b>Gira el teléfono</b><p>La cabina está diseñada para pantalla horizontal.</p></div></div>
 
 <script>
 /* ================= Configuración ================= */
@@ -572,17 +643,11 @@ const cfg={
   hornSnd:store.get('hornSnd','0')==='1'
 };
 const api=p=>{const b=cfg.relay+p;return cfg.token?b+(p.includes('?')?'&':'?')+'token='+encodeURIComponent(cfg.token):b};
-// El panel clásico (pintura, QR, ajustes) lee la configuración con otro prefijo:
-// la escribimos también aquí para que ambos paneles compartan conexión.
+// El editor de pintura lee la configuración con el prefijo del panel anterior:
+// la escribimos también aquí para que comparta la conexión.
 if(cfg.relay){try{localStorage.setItem('atsdash.url',JSON.stringify(cfg.relay));localStorage.setItem('atsdash.token',JSON.stringify(cfg.token));localStorage.setItem('atsdash.units',JSON.stringify(cfg.units))}catch(e){}}
 const isLocalHost=h=>/^(localhost|127(?:\.\d{1,3}){3}|\[::1\])$/i.test(h||'');
 const mixed=u=>{try{const x=new URL(u);return location.protocol==='https:'&&x.protocol==='http:'&&!isLocalHost(x.hostname)}catch(e){return false}};
-function pageLink(file,extra={}){
-  const q=new URLSearchParams(extra);
-  if(cfg.relay)q.set('relay',cfg.relay);
-  if(cfg.token)q.set('token',cfg.token);
-  const s=q.toString();return file+(s?'?'+s:'');
-}
 
 /* ================= Comandos y teclas (editar aquí) ================= */
 // [id, etiqueta, tecla, mantener-presionado]
@@ -1258,7 +1323,7 @@ $('save').onclick=()=>{
   cfg.demo=$('inDemo').checked;cfg.showKeys=$('inKeysShow').checked;cfg.sound=$('inSound').checked;cfg.cab=$('inCab').checked;cfg.hornSnd=$('inHorn').checked;
   store.set('skin',cfg.skin);store.set('units',cfg.units);
   store.set('demo',cfg.demo?'1':'0');store.set('showKeys',cfg.showKeys?'1':'0');store.set('sound',cfg.sound?'1':'0');store.set('cab',cfg.cab?'1':'0');store.set('hornSnd',cfg.hornSnd?'1':'0');
-  $('panel').style.display='none';wireLinks();render();
+  $('panel').style.display='none';render();
   if(cfg.demo){
     cfg.relay=nextRelay;cfg.token=nextToken;
     store.set('relay',cfg.relay);store.set('token',cfg.token);syncDashStore();
@@ -1288,14 +1353,6 @@ document.addEventListener('dblclick',e=>{
   if(e.target.closest('#panel')||e.target.closest('[data-cmd]'))return;
   if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.();
 });
-
-function wireLinks(){
-  const paint=$('paintBtn');
-  if(paint)paint.href=pageLink('clasico.html',{paint:1});
-  const pl=$('panelTools'),rl=$('rotateTools');
-  if(pl)pl.href=pageLink('clasico.html');
-  if(rl)rl.href=pageLink('clasico.html');
-}
 
 /* ================= Conexión guiada ================= */
 function syncDashStore(){
@@ -1366,7 +1423,7 @@ async function connectWith(url,token,btn){
     hideConnect();
     setDot('ok','Relay '+(info.version||'')+' · '+(info.name||'PC'));
     toast('✔ Conectado a '+(info.name||'el PC'));
-    wireLinks();render();loadActions();tick();
+    render();loadActions();tick();
   }catch(e){
     const msg='✕ '+e.message;
     if(!$('connect').classList.contains('on'))showConnect(msg,'bad',url,token);
@@ -1559,12 +1616,12 @@ $('cx-scan-file').addEventListener('change',()=>{
   if(f)scanPhoto(f);
 });
 
-wireLinks();
 render();
 loadActions();
 if(cfg.demo){hideConnect();setDot('demo','Modo demo')}
 else if(!cfg.relay){showConnect()}
 else{verifyStored()}
 </script>
+<script type="module" src="js/paint.js?v=23"></script>
 </body>
 </html>
