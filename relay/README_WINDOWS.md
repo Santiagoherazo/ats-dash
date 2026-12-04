@@ -10,6 +10,9 @@ app de escritorio Electron: este es el programa que habla con ATS.
   (`/api/dash`, `/api/status`, `/api/press`, pintura, etc.).
 - La app web completa servida desde el propio servidor: el celular abre
   `https://NOMBRE.lancert.dev:8765/?token=...` sin túnel ni instalar nada.
+  Es la **cabina única** de seis vistas (tablero, techo, puerta, consola,
+  piso y radio); el editor de pintura (🎨) y **Asignar teclas** (Ajustes)
+  están integrados en ella. Ya no hay panel clásico.
 - Certificado público (Lancert + Let's Encrypt) para la IP privada. Se pide
   en el primer arranque y se renueva solo; el celular ya confía en él, así
   que la cámara del escáner funciona en vivo.
