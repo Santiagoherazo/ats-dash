@@ -1,5 +1,11 @@
 # ATS Dash — tablero y mandos para American Truck Simulator
 
+![Python](https://img.shields.io/badge/Python-3.11-3776ab?logo=python&logoColor=white)
+![Electron](https://img.shields.io/badge/Electron-desktop-47848f?logo=electron&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-web%20app-f7df1e?logo=javascript&logoColor=black)
+![Windows](https://img.shields.io/badge/Windows-installer-0078d6?logo=windows&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-green)
+
 Dos piezas:
 
 1. **Servidor ATS Dash** (Windows/Linux): lee la telemetría real del juego,
